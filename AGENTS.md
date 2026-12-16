@@ -27,6 +27,8 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - Build frontend assets: `npm run build` (or `npm run build:ssr` for SSR)
 
 ## Conventions
+- After creating a database migration, apply it with laravel migrate (or cargo run -- migrate if the CLI is unavailable) and confirm its status with laravel migrate:status before finishing the change.
+
 
 - Check the installed framework docs first. Never guess Laravel for Rust APIs from Laravel PHP or other Rust frameworks—use the `writing-laravel-rust-apps` skill to locate and read the exact Markdown docs for the installed `laravel-rust` version.
 - Check sibling files before adding new code and match the application's existing patterns. Be disciplined about creating new folders—organize cleanly by domain, keep a model's factory and policy in the same file as the model, and group small sets of events or listeners together rather than splitting every type into its own file.

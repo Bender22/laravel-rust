@@ -376,6 +376,7 @@ body { margin: 0; background: var(--app-page); }
     .salary-print-root { position:relative; width:100%; margin:0; padding:0 !important; color:#111827 !important; }
     .salary-no-print { display:none !important; }
     .salary-print-card,.salary-print-root .surface { break-inside:avoid; border:1px solid #d1d5db !important; background:#fff !important; color:#111827 !important; box-shadow:none !important; }
+    .salary-earning-card,.salary-report-hours > span { border:1px solid #d1d5db !important; background:#fff !important; color:#111827 !important; }
     .salary-print-root .text-slate-500 { color:#4b5563 !important; }
 }
 .salary-calendar { display:flex; min-width:0; }
@@ -411,6 +412,15 @@ body { margin: 0; background: var(--app-page); }
 .salary-popup .p-datepicker-weekday-cell { padding:.2rem 0; }
 .salary-popup .p-datepicker-day-cell { padding:.1rem; }
 .salary-popup .p-datepicker-day { width:1.6rem; height:1.6rem; }
+.salary-popup .salary-time-part-editable { border-radius:5px; cursor:text; text-decoration:underline dotted var(--app-accent); text-underline-offset:3px; }
+.salary-popup .salary-time-part-editable[contenteditable="true"] { min-width:1.5em; outline:2px solid var(--app-focus); background:var(--app-surface-raised); }
+.salary-popup .salary-calendar-day { position:relative; display:grid; width:100%; height:100%; place-items:center; border-radius:50%; }
+.salary-popup .salary-calendar-day.is-holiday { color:var(--app-accent-text); font-weight:700; }
+.salary-popup .salary-calendar-day.is-holiday::after { position:absolute; bottom:1px; width:4px; height:4px; border-radius:50%; background:var(--app-accent); content:""; }
+.salary-popup [aria-selected="true"] .salary-calendar-day.is-holiday { color:#fff; }
+.salary-popup [aria-selected="true"] .salary-calendar-day.is-holiday::after { background:#fff; }
+.salary-calendar-legend { display:flex; align-items:center; gap:6px; color:var(--app-muted); font-size:10px; }
+.salary-calendar-legend > span { width:6px; height:6px; flex:0 0 auto; border-radius:50%; background:var(--app-accent); }
 .salary-popup .p-datepicker-select-month,.salary-popup .p-datepicker-select-year { padding:.35rem .45rem; }
 .salary-popup .p-datepicker-weekday { color:var(--app-muted); }
 .salary-popup .p-datepicker-other-month .p-datepicker-day { color:var(--app-muted); opacity:.55; }
@@ -430,6 +440,7 @@ body { margin: 0; background: var(--app-page); }
 .salary-mode-icon { display:grid; width:40px; height:40px; flex:0 0 auto; place-items:center; border-radius:12px; background:var(--app-accent-soft); color:var(--app-accent-text); font-size:16px; }
 .salary-mode-check { color:var(--app-accent-text); font-size:15px; }
 .salary-no-print .min-h-11:has(input[type=checkbox]) { min-height:48px; border:1px solid var(--app-border); border-radius:12px; background:var(--app-surface-raised); padding:8px 13px; color:var(--app-text); cursor:pointer; }
+.salary-holiday-field { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
 .salary-no-print .salary-holiday-toggle:has(input[type=checkbox]:hover) { border-color:var(--app-border-hover); }
 .salary-no-print .salary-holiday-toggle:has(input[type=checkbox]:checked) { border-color:var(--app-focus); background:var(--app-accent-soft); color:var(--app-accent-text); }
 .salary-hours-input { position:relative; }
@@ -457,6 +468,15 @@ body { margin: 0; background: var(--app-page); }
     .salary-day-form:has(.salary-time-picker) { grid-template-columns:minmax(0,1fr); grid-template-areas:"date" "start" "end" "submit"; }
 }
 .salary-entry-summary { display:flex; min-height:54px; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-top:16px; border-top:1px solid var(--app-border); padding-top:16px; }
+.salary-report-total { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-top:18px; border-bottom:1px solid var(--app-border); padding-bottom:16px; }
+.salary-earnings-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:14px; }
+.salary-earning-card { min-width:0; border:1px solid var(--app-border); border-radius:14px; background:var(--app-accent-soft); padding:12px; }
+.salary-earning-card p { color:var(--app-muted); font-size:11px; font-weight:600; }
+.salary-earning-card strong { display:block; margin-top:5px; color:var(--app-text); font-size:18px; font-weight:700; letter-spacing:-.02em; }
+.salary-earning-card small { display:block; margin-top:4px; color:var(--app-muted); font-size:10px; }
+.salary-report-hours { display:flex; flex-wrap:wrap; gap:8px; margin-top:13px; }
+.salary-report-hours > span { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--app-border); border-radius:999px; background:var(--app-surface-raised); padding:6px 9px; color:var(--app-muted); font-size:10px; }
+.salary-report-hours strong { color:var(--app-text); font-weight:650; }
 .salary-month-select { min-height:28px; padding:0 4px; }
 .salary-entry-preview { display:flex; align-items:center; gap:11px; border-radius:14px; background:var(--app-accent-soft); padding:9px 13px; color:var(--app-text); }
 .salary-entry-preview small { color:var(--app-muted); font-size:10px; }

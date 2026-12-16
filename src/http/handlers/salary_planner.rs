@@ -14,6 +14,7 @@ struct SalarySettingsView {
     holiday_rate_cents: i64,
     holiday_overtime_rate_cents: i64,
     regular_daily_minutes: i32,
+    autonomous_community: String,
 }
 
 #[laravel::input]
@@ -29,6 +30,33 @@ pub struct UpdateSalarySettings {
     holiday_overtime_rate_cents: i64,
     #[validate(min_value(1), max_value(1440))]
     regular_daily_minutes: i32,
+    autonomous_community: String,
+}
+
+fn is_valid_autonomous_community(code: &str) -> bool {
+    code.is_empty()
+        || matches!(
+            code,
+            "ES-AN"
+                | "ES-AR"
+                | "ES-AS"
+                | "ES-IB"
+                | "ES-CN"
+                | "ES-CB"
+                | "ES-CM"
+                | "ES-CL"
+                | "ES-CT"
+                | "ES-VC"
+                | "ES-EX"
+                | "ES-GA"
+                | "ES-RI"
+                | "ES-MD"
+                | "ES-MC"
+                | "ES-NC"
+                | "ES-PV"
+                | "ES-CE"
+                | "ES-ML"
+        )
 }
 
 #[laravel::input]
@@ -36,7 +64,6 @@ pub struct UpdateSalarySettings {
 pub struct StoreWorkDay {
     work_date: laravel::time::civil::Date,
     entry_mode: String,
-    #[validate(min_value(1), max_value(1440))]
     worked_minutes: Option<i32>,
     #[validate(min_value(0), max_value(1439))]
     started_at_minute: Option<i32>,
@@ -50,7 +77,6 @@ pub struct StoreWorkDay {
 pub struct UpdateWorkDay {
     work_date: laravel::time::civil::Date,
     entry_mode: String,
-    #[validate(min_value(1), max_value(1440))]
     worked_minutes: Option<i32>,
     #[validate(min_value(0), max_value(1439))]
     started_at_minute: Option<i32>,
@@ -97,6 +123,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 holiday_rate_cents: 0,
                 holiday_overtime_rate_cents: 0,
                 regular_daily_minutes: 480,
+                autonomous_community: String::new(),
             },
             |settings| SalarySettingsView {
                 hourly_rate_cents: settings.hourly_rate_cents,
@@ -104,6 +131,7 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
                 holiday_rate_cents: settings.holiday_rate_cents,
                 holiday_overtime_rate_cents: settings.holiday_overtime_rate_cents,
                 regular_daily_minutes: settings.regular_daily_minutes,
+                autonomous_community: settings.autonomous_community,
             },
         );
     let work_days = WorkDay::query()
@@ -123,6 +151,10 @@ pub async fn update_settings(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<UpdateSalarySettings>,
 ) -> laravel::Result<Redirect> {
+    if !is_valid_autonomous_community(&form.autonomous_community) {
+        invalid!(autonomous_community => "Selecciona una comunidad autónoma válida.");
+    }
+
     if let Some(mut settings) = SalarySetting::first_where(SalarySetting::user_id.eq(user.id)).await? {
         update!(settings {
             hourly_rate_cents: form.hourly_rate_cents,
@@ -130,6 +162,7 @@ pub async fn update_settings(
             holiday_rate_cents: form.holiday_rate_cents,
             holiday_overtime_rate_cents: form.holiday_overtime_rate_cents,
             regular_daily_minutes: form.regular_daily_minutes,
+            autonomous_community: form.autonomous_community,
         })
         .await?;
     } else {
@@ -140,6 +173,7 @@ pub async fn update_settings(
             holiday_rate_cents: form.holiday_rate_cents,
             holiday_overtime_rate_cents: form.holiday_overtime_rate_cents,
             regular_daily_minutes: form.regular_daily_minutes,
+            autonomous_community: form.autonomous_community,
         })
         .await?;
     }
@@ -151,13 +185,6 @@ pub async fn store(
     Authenticated(user): Authenticated<User>,
     Valid(form): Valid<StoreWorkDay>,
 ) -> laravel::Result<Redirect> {
-    if WorkDay::first_where((WorkDay::user_id.eq(user.id)) & (WorkDay::work_date.eq(form.work_date)))
-        .await?
-        .is_some()
-    {
-        invalid!(work_date => "Ya existe una jornada guardada para esa fecha.");
-    }
-
     let (worked_minutes, started_at_minute, ended_at_minute) = resolve_work_duration(
         &form.entry_mode,
         form.worked_minutes,
@@ -185,12 +212,6 @@ pub async fn update_day(
 ) -> laravel::Result<Redirect> {
     if work_day.user_id != user.id {
         return Err(laravel::abort(403));
-    }
-    if let Some(existing) =
-        WorkDay::first_where((WorkDay::user_id.eq(user.id)) & (WorkDay::work_date.eq(form.work_date))).await?
-        && existing.id != work_day.id
-    {
-        invalid!(work_date => "Ya existe una jornada guardada para esa fecha.");
     }
 
     let (worked_minutes, started_at_minute, ended_at_minute) = resolve_work_duration(
