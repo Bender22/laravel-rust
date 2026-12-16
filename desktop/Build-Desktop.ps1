@@ -4,7 +4,7 @@ $outputRoot = Join-Path $projectRoot 'dist\SalariosDesktop'
 
 Push-Location $projectRoot
 try {
-    node node_modules/vite-plus/bin/vp build
+    node node_modules/vite-plus/bin/vpr build
     if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación del frontend.' }
 
     cargo build --release
@@ -16,6 +16,9 @@ try {
 New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
 Copy-Item (Join-Path $projectRoot 'target\release\laravel-rust.exe') $outputRoot
 Copy-Item (Join-Path $projectRoot 'target\release\salarios-desktop.exe') (Join-Path $outputRoot 'SalariosDesktop.exe')
+foreach ($obsoleteLauncher in @('Start-Salarios.ps1', 'Start-Salarios.vbs')) {
+    Remove-Item -LiteralPath (Join-Path $outputRoot $obsoleteLauncher) -Force -ErrorAction SilentlyContinue
+}
 foreach ($directory in @('public', 'resources', 'database')) {
     $sourceDirectory = Join-Path $projectRoot $directory
     $destinationDirectory = Join-Path $outputRoot $directory
@@ -23,10 +26,23 @@ foreach ($directory in @('public', 'resources', 'database')) {
     Copy-Item (Join-Path $sourceDirectory '*') $destinationDirectory -Recurse -Force
 }
 Copy-Item (Join-Path $projectRoot '.env.example') $outputRoot
-Copy-Item (Join-Path $PSScriptRoot 'Start-Salarios.ps1') $outputRoot
-Copy-Item (Join-Path $PSScriptRoot 'Start-Salarios.vbs') $outputRoot
 Copy-Item (Join-Path $PSScriptRoot 'README.md') $outputRoot
+Set-Content -Path (Join-Path $outputRoot 'desktop-build-id.txt') -Value ([DateTime]::UtcNow.ToString('yyyyMMddHHmmssfff')) -Encoding ASCII
+$migrationId = (Get-ChildItem (Join-Path $projectRoot 'database\migrations') -File | Sort-Object Name | ForEach-Object {
+    "$($_.Name)=$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)"
+}) -join "`n"
+Set-Content -Path (Join-Path $outputRoot 'desktop-migrations-id.txt') -Value $migrationId -Encoding ASCII
 
-Compress-Archive -Path (Join-Path $outputRoot '*') -DestinationPath (Join-Path $projectRoot 'dist\SalariosDesktop.zip') -Force
+$archivePath = Join-Path $projectRoot 'dist\SalariosDesktop.zip'
+$archiveCreated = $false
+for ($attempt = 0; $attempt -lt 3 -and -not $archiveCreated; $attempt++) {
+    try {
+        Compress-Archive -Path (Join-Path $outputRoot '*') -DestinationPath $archivePath -Force
+        $archiveCreated = $true
+    } catch {
+        if ($attempt -eq 2) { throw }
+        Start-Sleep -Seconds 2
+    }
+}
 Write-Host "Paquete de escritorio creado en $outputRoot"
-Write-Host "Archivo ZIP creado en $(Join-Path $projectRoot 'dist\SalariosDesktop.zip')"
+Write-Host "Archivo ZIP creado en $archivePath"
