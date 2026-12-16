@@ -4,6 +4,7 @@ use laravel::time::Timestamp;
 #[model]
 pub struct LotoCombination {
     pub id: i64,
+    pub user_id: Option<u64>,
     pub number_1: i32,
     pub number_2: i32,
     pub number_3: i32,

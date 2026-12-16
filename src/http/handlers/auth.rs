@@ -11,6 +11,7 @@ use crate::models::User;
 #[laravel::input]
 #[validate(anyone)]
 pub struct Login {
+    #[transform(lowercase)]
     #[validate(required)]
     username: String,
     #[validate(required)]
@@ -21,6 +22,7 @@ pub struct Login {
 #[laravel::input]
 #[validate(anyone)]
 pub struct Register {
+    #[transform(lowercase)]
     #[validate(required, max_length(80), unique(User::username))]
     username: String,
     #[validate(required, max_length(120))]
@@ -52,10 +54,11 @@ pub async fn show_register() -> Page {
 pub async fn register(auth: Auth<User>, form: Valid<Register>) -> laravel::Result<Redirect> {
     let user = laravel::model::create!(User {
         username: form.username.clone(),
-        name: form.name.clone(),
+        name: User::capitalize_initial(&form.name),
         email: form.email.clone(),
         email_verified_at: None,
         password: &form.password,
+        role: "user",
         is_admin: false,
         must_change_password: false,
         token_version: 0,
@@ -98,10 +101,7 @@ pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Res
 }
 
 pub async fn show_password(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render(
-        "Auth/Password",
-        props! { mustChange => user.must_change_password, user },
-    )
+    inertia::render("Auth/Password", props! { mustChange => user.must_change_password, user })
 }
 
 pub async fn update_password(

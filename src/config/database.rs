@@ -5,16 +5,37 @@ use laravel::config::{self, Env};
 fn database(env: &Env) -> Database {
     let mut database = Database::from_env(env);
 
+    let active_url = env.get::<String>("DATABASE_URL").unwrap_or_default();
+    let postgres_url = env.get::<String>("POSTGRES_DATABASE_URL").unwrap_or_else(|| {
+        if active_url.starts_with("postgres://") || active_url.starts_with("postgresql://") {
+            active_url.clone()
+        } else {
+            "postgres://postgres@127.0.0.1/laravel".into()
+        }
+    });
+    let sqlite_url = env.get::<String>("SQLITE_DATABASE_URL").unwrap_or_else(|| {
+        if active_url.starts_with("sqlite:") {
+            active_url.clone()
+        } else {
+            "sqlite://storage/app/database.sqlite?mode=rwc".into()
+        }
+    });
+
+    let persisted_driver = std::fs::read_to_string("storage/app/database-driver")
+        .ok()
+        .map(|driver| driver.trim().to_owned())
+        .filter(|driver| matches!(driver.as_str(), "postgres" | "sqlite"));
+    if let Some(driver) = persisted_driver {
+        database.default = driver;
+    }
+
     database
-        .add_connection(
-            "postgres",
-            ConnectionConfig::new("postgres://postgres@127.0.0.1/laravel"),
-        )
-        .add_connection(
-            "sqlite",
-            ConnectionConfig::new("sqlite://storage/app/database.sqlite?mode=rwc"),
-        )
-        .apply_env(env);
+        .add_connection("postgres", ConnectionConfig::new(postgres_url))
+        .add_connection("sqlite", ConnectionConfig::new(sqlite_url));
+
+    if !std::path::Path::new("storage/app/database-driver").exists() {
+        database.apply_env(env);
+    }
 
     database
 }

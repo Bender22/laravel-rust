@@ -44,14 +44,14 @@ function removeTask(task: Task) {
                     <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
                         <div><h2 class="text-xl font-semibold tracking-tight">Tu lista</h2><p class="mt-1 text-sm text-slate-500">{{ remaining }} pendientes · {{ props.tasks.length }} en total</p></div>
                         <div class="filter-group" aria-label="Filtrar tareas">
-                            <button v-for="item in filters" :key="item[0]" class="filter-button" :class="{ active: filter === item[0] }" @click="filter = item[0]">{{ item[1] }}</button>
+                            <Button type="button" :severity="filter === item[0] ? 'primary' : 'secondary'" text size="small" v-for="item in filters" :key="item[0]" class="filter-button" :class="{ active: filter === item[0] }" @click="filter = item[0]">{{ item[1] }}</Button>
                         </div>
                     </div>
                     <div v-if="visibleTasks.length" class="divide-y divide-slate-100">
                         <article v-for="task in visibleTasks" :key="task.id" class="task-row group">
                             <Checkbox :model-value="task.completed" binary :input-id="`task-${task.id}`" @update:model-value="(value) => updateTask(task, Boolean(value))" />
                             <label :for="`task-${task.id}`" class="min-w-0 flex-1 cursor-pointer"><span class="block truncate text-[15px] font-medium" :class="task.completed ? 'text-slate-400 line-through' : 'text-slate-800'">{{ task.title }}</span><span v-if="task.description" class="mt-1 block truncate text-sm text-slate-500">{{ task.description }}</span></label>
-                            <button class="delete-button opacity-0 transition group-hover:opacity-100 focus:opacity-100" :aria-label="`Eliminar ${task.title}`" @click="removeTask(task)">×</button>
+                            <Button type="button" severity="danger" text size="small" class="delete-button opacity-0 transition group-hover:opacity-100 focus:opacity-100" :aria-label="`Eliminar ${task.title}`" @click="removeTask(task)">×</Button>
                         </article>
                     </div>
                     <div v-else class="empty-state"><span class="empty-icon">✓</span><p class="font-medium text-slate-700">{{ filter === 'done' ? 'Aún no has terminado tareas' : filter === 'open' ? 'Todo al día' : 'Empieza con una tarea pequeña' }}</p><p class="mt-1 text-sm text-slate-500">{{ filter === 'all' ? 'Añade tu primera tarea y empieza a avanzar.' : 'Prueba otro filtro para ver tu lista.' }}</p></div>

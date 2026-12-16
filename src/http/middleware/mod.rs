@@ -1,9 +1,14 @@
 mod handle_inertia_requests;
+mod require_role_access;
 
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
 pub use handle_inertia_requests::HandleInertiaRequests;
+pub use require_role_access::{
+    require_home_access, require_loto_access, require_loto_add, require_loto_delete, require_salary_access,
+    require_tasks_access,
+};
 
 use crate::models::User;
 
