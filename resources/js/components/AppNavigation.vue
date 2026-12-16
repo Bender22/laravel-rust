@@ -96,15 +96,6 @@ function selectColorTheme(theme: ColorTheme) {
             <Link
                 as="button"
                 class="app-link-button app-nav-link"
-                v-if="permissions.can_tasks"
-                href="/tasks"
-                :class="{ active: current === 'tasks' }"
-                :aria-current="current === 'tasks' ? 'page' : undefined"
-                ><i class="pi pi-check-square" aria-hidden="true" /><span>Todo</span></Link
-            >
-            <Link
-                as="button"
-                class="app-link-button app-nav-link"
                 v-if="permissions.can_loto"
                 href="/loto"
                 :class="{ active: current === 'loto' }"

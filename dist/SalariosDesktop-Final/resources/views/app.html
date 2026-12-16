@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+        <script>
+            try {
+                if (localStorage.getItem('focus-theme') !== 'light') document.documentElement.classList.add('dark');
+            } catch {}
+        </script>
+        <link rel="preconnect" href="https://fonts.bunny.net">
+        <link rel="stylesheet" href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600|instrument-serif:400,400i">
+
+        {{ vite("resources/js/app.ts") }}
+        <script>
+            if (window.location.hostname === '127.0.0.1') {
+                const desktopHeartbeat = () => {
+                    fetch('/desktop/heartbeat', { cache: 'no-store' }).then((response) => {
+                        if (response.ok && !window.desktopHeartbeatTimer) {
+                            window.desktopHeartbeatTimer = window.setInterval(desktopHeartbeat, 2000);
+                        }
+                    }).catch(() => {});
+                };
+                desktopHeartbeat();
+            }
+        </script>
+        {{ inertia_head }}
+    </head>
+    <body class="antialiased">
+        {{ inertia }}
+    </body>
+</html>
