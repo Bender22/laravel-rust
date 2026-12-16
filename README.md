@@ -21,6 +21,10 @@ Laravel is accessible, powerful, and provides tools required for large, robust a
 
 Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
 
+## Deployment
+
+See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for the Render Docker deployment setup.
+
 ## Code of Conduct
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
