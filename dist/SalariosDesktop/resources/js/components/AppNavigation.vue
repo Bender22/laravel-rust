@@ -79,55 +79,61 @@ function selectColorTheme(theme: ColorTheme) {
 
 <template>
     <header class="app-header">
-        <Link class="brand flex shrink-0 items-center gap-3" href="/"
+        <Link as="button" class="app-link-button brand flex shrink-0 items-center gap-3" href="/"
             ><span class="brand-mark">F</span
             ><span class="text-lg font-semibold tracking-tight">focus<span class="text-blue-500">.</span></span></Link
         >
         <nav class="app-nav" aria-label="Navegación principal">
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_home"
                 href="/"
-                class="app-nav-link"
                 :class="{ active: current === 'home' }"
                 :aria-current="current === 'home' ? 'page' : undefined"
                 ><i class="pi pi-home" aria-hidden="true" /><span>Inicio</span></Link
             >
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_tasks"
                 href="/tasks"
-                class="app-nav-link"
                 :class="{ active: current === 'tasks' }"
                 :aria-current="current === 'tasks' ? 'page' : undefined"
                 ><i class="pi pi-check-square" aria-hidden="true" /><span>Todo</span></Link
             >
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_loto"
                 href="/loto"
-                class="app-nav-link"
                 :class="{ active: current === 'loto' }"
                 :aria-current="current === 'loto' ? 'page' : undefined"
                 ><i class="pi pi-ticket" aria-hidden="true" /><span>Loto</span></Link
             >
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_salary"
                 href="/salary-planner"
-                class="app-nav-link"
                 :class="{ active: current === 'salary' }"
                 :aria-current="current === 'salary' ? 'page' : undefined"
                 ><i class="pi pi-wallet" aria-hidden="true" /><span>Salarios</span></Link
             >
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_manage_accounts"
                 href="/admin/users"
-                class="app-nav-link"
                 :class="{ active: current === 'users' }"
                 :aria-current="current === 'users' ? 'page' : undefined"
                 ><i class="pi pi-users" aria-hidden="true" /><span>Cuentas</span></Link
             >
             <Link
+                as="button"
+                class="app-link-button app-nav-link"
                 v-if="permissions.can_manage_settings"
                 href="/settings"
-                class="app-nav-link"
                 :class="{ active: current === 'settings' }"
                 :aria-current="current === 'settings' ? 'page' : undefined"
                 ><i class="pi pi-cog" aria-hidden="true" /><span>Ajustes</span></Link
@@ -166,7 +172,7 @@ function selectColorTheme(theme: ColorTheme) {
                             {{ darkMode ? 'Claro' : 'Oscuro' }}
                         </button>
                     </div>
-                    <Link href="/settings/password" class="account-menu-item" @click="accountMenuOpen = false">
+                    <Link as="button" href="/settings/password" class="app-link-button account-menu-item" @click="accountMenuOpen = false">
                         <i class="pi pi-key" aria-hidden="true" />
                         Cambiar contraseña
                     </Link>

@@ -22,7 +22,7 @@ const form = useForm({ username: '', password: '', remember: true });
                 <label class="remember-option" for="remember"><Checkbox input-id="remember" v-model="form.remember" binary /><span>Mantener la sesi&#243;n iniciada</span></label>
                 <Button type="submit" label="Iniciar sesión" class="w-full" :disabled="form.processing" />
             </form>
-            <p class="mt-6 text-center text-sm text-slate-500">¿Aún no tienes cuenta? <Link href="/register" class="font-semibold text-blue-700 dark:text-blue-300">Crear cuenta</Link></p>
+            <p class="mt-6 text-center text-sm text-slate-500">¿Aún no tienes cuenta? <Link as="button" href="/register" class="app-link-button app-link-inline font-semibold text-blue-700 dark:text-blue-300">Crear cuenta</Link></p>
             <p class="mt-6 text-center text-xs text-slate-400">Tus tareas están protegidas con tu cuenta.</p>
         </section>
     </main>

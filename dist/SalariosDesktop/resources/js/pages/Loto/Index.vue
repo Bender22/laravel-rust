@@ -323,10 +323,11 @@ function searchInputStyle(index: number) {
                         aria-label="Paginacion de coincidencias"
                     >
                         <Link
+                            as="button"
+                            class="app-link-button loto-page-link"
                             v-if="matching_combinations.prev_page_url"
                             :href="matching_combinations.prev_page_url"
                             preserve-scroll
-                            class="loto-page-link"
                             >Anterior</Link
                         >
                         <span
@@ -334,10 +335,11 @@ function searchInputStyle(index: number) {
                             {{ matching_combinations.last_page }}</span
                         >
                         <Link
+                            as="button"
+                            class="app-link-button loto-page-link"
                             v-if="matching_combinations.next_page_url"
                             :href="matching_combinations.next_page_url"
                             preserve-scroll
-                            class="loto-page-link"
                             >Siguiente</Link
                         >
                     </nav>
@@ -471,18 +473,20 @@ function searchInputStyle(index: number) {
                         aria-label="Paginacion de combinaciones"
                     >
                         <Link
+                            as="button"
+                            class="app-link-button loto-page-link"
                             v-if="combinations.prev_page_url"
                             :href="combinations.prev_page_url"
                             preserve-scroll
-                            class="loto-page-link"
                             >Anterior</Link
                         >
                         <span>Pagina {{ combinations.current_page }} de {{ combinations.last_page }}</span>
                         <Link
+                            as="button"
+                            class="app-link-button loto-page-link"
                             v-if="combinations.next_page_url"
                             :href="combinations.next_page_url"
                             preserve-scroll
-                            class="loto-page-link"
                             >Siguiente</Link
                         >
                     </nav>

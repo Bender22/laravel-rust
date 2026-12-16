@@ -40,7 +40,7 @@ const canSubmit = computed(() => form.password.length >= 8 && confirmationMatche
                 <div class="password-field-group" :class="{ 'password-match': confirmationMatches, 'password-mismatch': confirmationMismatch }"><div class="password-label-row"><label class="field-label" for="password-confirmation">Confirmar contraseña</label><span class="password-character-count" title="Se necesitan al menos 8 caracteres">{{ form.password_confirmation.length }} / 8 caracteres</span></div><PasswordInput input-id="password-confirmation" v-model="form.password_confirmation" class="password-control w-full" input-class="password-field w-full" :feedback="false" toggle-mask autocomplete="new-password" required aria-required="true" /><div v-if="form.password_confirmation" class="password-strength-space"><div class="password-strength" role="progressbar" aria-label="Fortaleza de la confirmación" :aria-valuenow="confirmationStrength" aria-valuemin="0" aria-valuemax="4"><span :class="`strength-level-${confirmationStrength}`" /></div></div></div>
                 <Button type="submit" label="Crear cuenta" class="w-full" :disabled="form.processing || !canSubmit" />
             </form>
-            <p class="mt-6 text-center text-sm text-slate-500">¿Ya tienes cuenta? <Link href="/login" class="font-semibold text-blue-700 dark:text-blue-300">Inicia sesión</Link></p>
+            <p class="mt-6 text-center text-sm text-slate-500">¿Ya tienes cuenta? <Link as="button" href="/login" class="app-link-button app-link-inline font-semibold text-blue-700 dark:text-blue-300">Inicia sesión</Link></p>
         </section>
     </main>
 </template>
