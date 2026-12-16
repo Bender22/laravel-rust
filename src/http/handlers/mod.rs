@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod desktop;
 pub mod home;
 pub mod loto;
 pub mod oauth;

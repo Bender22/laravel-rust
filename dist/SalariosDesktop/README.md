@@ -8,20 +8,24 @@ Desde la raíz del proyecto, ejecuta en PowerShell:
 powershell -ExecutionPolicy Bypass -File .\desktop\Build-Desktop.ps1
 ```
 
-El paquete queda en `dist\SalariosDesktop`. Se puede comprimir esa carpeta y extraerla en el ordenador de destino. Hace falta Windows con Microsoft Edge instalado; Edge muestra la aplicación en una ventana propia. El servidor Rust y SQLite se ejecutan localmente y no requieren Render ni una cuenta en un servidor.
+El paquete queda en `dist\SalariosDesktop` y `dist\SalariosDesktop.zip`. En el ordenador de destino, extrae el ZIP completo y abre `SalariosDesktop.exe`. Hace falta Microsoft Edge, que muestra la aplicación en una ventana propia. El servidor Rust y SQLite se ejecutan localmente; no requieren Render ni conexión a un servidor externo.
 
-## Iniciar
+## Generar una nueva build
 
-Abre `SalariosDesktop.exe` desde el paquete. Inicia el servidor y abre la ventana de la aplicación sin mostrar una terminal. Si necesitas diagnosticar un problema, puedes iniciar `Start-Salarios.vbs` o ejecutar el script desde PowerShell:
+Desde la carpeta raiz del proyecto, ejecuta en PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\Start-Salarios.ps1
+powershell -ExecutionPolicy Bypass -File .\desktop\Build-Desktop.ps1
 ```
 
-La primera ejecución puede tardar un poco mientras prepara la base de datos. El usuario y sus datos se guardan en la base SQLite del equipo. No se sincronizan con otras computadoras.
+El script compila el frontend y el servidor y genera `dist\SalariosDesktop` y `dist\SalariosDesktop.zip`. Cierra la aplicacion antes de reemplazar una version anterior. La base de datos y la configuracion del usuario se conservan en `%LOCALAPPDATA%\SalariosDesktop`.
+
+## Primera cuenta administradora
+
+En la pantalla de inicio de sesión, elige **Crear cuenta**. La primera cuenta de una instalación nueva recibe el rol Administrador. Tú eliges el nombre de usuario y la contraseña; el paquete no incluye credenciales predeterminadas. Las cuentas siguientes no reciben permisos de administrador automáticamente.
 
 ## Datos y copias
 
-La aplicación mantiene su runtime, base de datos y clave local en `%LOCALAPPDATA%\SalariosDesktop`. Para hacer una copia, cierra la ventana y copia esa carpeta completa. La base está en `runtime\storage\app\database.sqlite`. No borres `desktop-key`: la aplicación la usa para firmar sesiones existentes.
+El runtime, la base de datos y la clave local se guardan en `%LOCALAPPDATA%\SalariosDesktop`. Para hacer una copia, cierra la aplicación y copia esa carpeta completa. La base está en `runtime\storage\app\database.sqlite`. Conserva `desktop-key` para mantener las sesiones existentes.
 
-La ventana se abre en una dirección local de loopback y el servidor se detiene al cerrar la ventana. Si el arranque falla, revisa `runtime\storage\app\desktop-server.log` y `desktop-server-error.log`.
+Si el inicio falla, la aplicación mostrará un mensaje con la ubicación de los registros. Los registros de migración y del servidor están en `runtime\storage\app`.

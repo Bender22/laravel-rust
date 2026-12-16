@@ -8,10 +8,10 @@ use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const APP_NAME: &str = "Salarios";
-const DESKTOP_PORT: u16 = 8765;
+const PREFERRED_PORT: u16 = 8765;
 
 fn main() {
     if let Err(message) = run() {
@@ -84,7 +84,7 @@ fn run() -> Result<(), String> {
     let app_key = fs::read_to_string(&app_key_path)
         .map_err(|error| format!("No se pudo leer la clave local: {error}"))?;
 
-    let port = DESKTOP_PORT;
+    let port = load_or_choose_port(&app_data.join("desktop-port"))?;
     ensure_port_available(port)?;
     let url = format!("http://127.0.0.1:{port}");
     let server_log = File::create(storage_app.join("desktop-server.log"))
@@ -155,6 +155,8 @@ fn run() -> Result<(), String> {
         return Err(format!("No se pudo configurar la ventana de la aplicación: {error}"));
     }
 
+    let heartbeat = storage_app.join("desktop-heartbeat");
+    let _ = fs::remove_file(&heartbeat);
     let browser = Command::new(edge)
         .arg(format!("--app={url}"))
         .arg(format!("--user-data-dir={}", profile.display()))
@@ -162,10 +164,12 @@ fn run() -> Result<(), String> {
         .arg("--no-default-browser-check")
         .arg("--disable-sync")
         .arg("--disable-background-mode")
+        .arg("--disable-gpu")
+        .arg("--disable-extensions")
         .arg("--disable-features=PasswordManagerOnboarding")
         .spawn();
 
-    let browser = match browser {
+    let mut browser = match browser {
         Ok(browser) => browser,
         Err(error) => {
             let _ = server.kill();
@@ -173,10 +177,14 @@ fn run() -> Result<(), String> {
         }
     };
 
-    wait_for_browser(browser);
+    let close_result = wait_for_app_close(&mut server, &heartbeat);
+    if browser.try_wait().ok().flatten().is_none() {
+        let _ = browser.kill();
+        let _ = browser.wait();
+    }
     let _ = server.kill();
     let _ = server.wait();
-    Ok(())
+    close_result
 }
 
 fn set_app_environment(command: &mut Command, runtime: &Path, app_key: &str, port: u16, url: &str) {
@@ -227,6 +235,33 @@ fn ensure_port_available(port: u16) -> Result<(), String> {
                 "El puerto local {port} ya está ocupado. Cierra otra instancia de Salarios y vuelve a intentarlo."
             )
         })
+}
+
+fn load_or_choose_port(path: &Path) -> Result<u16, String> {
+    if let Ok(value) = fs::read_to_string(path)
+        && let Ok(port) = value.trim().parse::<u16>()
+        && port > 0
+    {
+        return Ok(port);
+    }
+
+    let preferred = TcpListener::bind(SocketAddr::new(
+        IpAddr::V4(Ipv4Addr::LOCALHOST),
+        PREFERRED_PORT,
+    ));
+    let listener = match preferred {
+        Ok(listener) => listener,
+        Err(_) => TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0))
+            .map_err(|error| format!("No se pudo elegir un puerto local: {error}"))?,
+    };
+    let port = listener
+        .local_addr()
+        .map_err(|error| format!("No se pudo obtener el puerto local: {error}"))?
+        .port();
+    drop(listener);
+    fs::write(path, port.to_string())
+        .map_err(|error| format!("No se pudo guardar el puerto local: {error}"))?;
+    Ok(port)
 }
 
 fn wait_for_server(server: &mut Child, port: u16) -> Result<(), String> {
@@ -289,13 +324,36 @@ fn configure_browser_profile(profile: &Path) -> Result<(), String> {
         .map_err(|error| format!("No se pudieron guardar las preferencias: {error}"))
 }
 
-fn wait_for_browser(mut browser: std::process::Child) {
+fn wait_for_app_close(server: &mut Child, heartbeat: &Path) -> Result<(), String> {
+    let started = Instant::now();
+    let mut received_heartbeat = false;
+
     loop {
-        match browser.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) => thread::sleep(Duration::from_millis(500)),
-            Err(_) => break,
+        if let Some(status) = server
+            .try_wait()
+            .map_err(|error| format!("No se pudo comprobar el servidor local: {error}"))?
+        {
+            return Err(format!("El servidor local se cerró con el código {status}."));
         }
+
+        if let Ok(metadata) = fs::metadata(heartbeat)
+            && let Ok(modified) = metadata.modified()
+        {
+            let age = modified.elapsed().unwrap_or_default();
+            if age < Duration::from_secs(8) {
+                received_heartbeat = true;
+            } else if received_heartbeat {
+                return Ok(());
+            }
+        } else if received_heartbeat {
+            return Ok(());
+        }
+
+        if !received_heartbeat && started.elapsed() > Duration::from_secs(45) {
+            return Err("La ventana no llegó a conectarse con el servidor local.".to_owned());
+        }
+
+        thread::sleep(Duration::from_millis(500));
     }
 }
 

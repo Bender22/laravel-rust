@@ -1,6 +1,8 @@
+param([string]$OutputName = 'SalariosDesktop')
+
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
-$outputRoot = Join-Path $projectRoot 'dist\SalariosDesktop'
+$outputRoot = Join-Path $projectRoot "dist\$OutputName"
 
 Push-Location $projectRoot
 try {

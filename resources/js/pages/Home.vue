@@ -14,7 +14,7 @@ const props = defineProps<{ user: UserSummary }>();
                     <div class="eyebrow mb-4"><span class="eyebrow-line" /> TU ESPACIO PERSONAL</div>
                     <h1 class="mb-3 text-4xl font-semibold tracking-[-0.045em] sm:text-6xl">Hola, {{ props.user.username }}.</h1>
                     <p class="max-w-lg text-base leading-7 text-slate-300">Un espacio tranquilo para enfocarte y explorar tus combinaciones.</p>
-                    <Link href="/loto" class="home-primary-link mt-7 inline-flex items-center gap-2">Abrir Loto <i class="pi pi-arrow-right" aria-hidden="true" /></Link>
+                    <Link as="button" href="/loto" class="app-link-button home-primary-link mt-7 inline-flex items-center gap-2">Abrir Loto <i class="pi pi-arrow-right" aria-hidden="true" /></Link>
                 </div>
                 <div class="hero-orb orb-one" /><div class="hero-orb orb-two" />
             </section>

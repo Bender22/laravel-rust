@@ -20,12 +20,12 @@
     "src": "node_modules/primeicons/fonts/primeicons.woff2"
   },
   "resources/js/app.ts": {
-    "file": "assets/app-5MLieD7c.js",
+    "file": "assets/app-CMNP9aM3.js",
     "name": "app",
     "src": "resources/js/app.ts",
     "isEntry": true,
     "css": [
-      "assets/app-BoMZHpHF.css"
+      "assets/app-BdO9Z3FC.css"
     ],
     "assets": [
       "assets/primeicons-DMOk5skT.eot",

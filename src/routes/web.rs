@@ -2,13 +2,15 @@ use laravel::prelude::*;
 
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 
-use crate::http::handlers::{auth, home, loto, oauth, roles, salary_planner, settings, tasks, users};
+use crate::http::handlers::{auth, desktop, home, loto, oauth, roles, salary_planner, settings, tasks, users};
 use crate::http::middleware::{
     require_home_access, require_loto_access, require_loto_add, require_loto_delete, require_password_change,
     require_salary_access, require_tasks_access,
 };
 
 pub fn routes(route: &mut Router) {
+    route.get("/desktop/heartbeat", desktop::heartbeat);
+
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", auth::show_login);
         route.post("/login", auth::login);
