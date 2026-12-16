@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import PasswordInput from 'primevue/password';
 
 const form = useForm({ username: '', name: '', email: '', password: '', password_confirmation: '' });
+const page = usePage<{ firstAdmin: boolean }>();
 function measureStrength(value: string) {
     if (!value) return 0;
     let score = 0;
@@ -29,6 +30,7 @@ const canSubmit = computed(() => form.password.length >= 8 && confirmationMatche
             <div class="mb-8 flex items-center gap-3"><span class="brand-mark">F</span><span class="text-lg font-semibold">focus<span class="text-blue-500">.</span></span></div>
             <p class="eyebrow mb-3">EMPIEZA CON FOCUS</p>
             <h1 class="text-3xl font-semibold tracking-tight">Crea tu cuenta.</h1>
+            <p v-if="page.props.firstAdmin" class="mt-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">Esta será la cuenta administradora inicial de esta instalación. Elige un usuario y contraseña que recuerdes.</p>
             <p class="mt-2 text-sm text-slate-500">Regístrate para organizar tus tareas.</p>
             <form class="mt-8 space-y-5" @submit.prevent="form.post('/register')">
                 <div><label class="field-label" for="username">Usuario <span class="required-mark" aria-hidden="true">*</span></label><InputText id="username" v-model="form.username" class="w-full" autocomplete="username" autofocus required aria-required="true" /><small v-if="form.errors.username" class="field-error">{{ form.errors.username }}</small></div>

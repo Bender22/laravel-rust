@@ -1,4 +1,5 @@
 use laravel::auth::{Auth, Authenticated};
+use laravel::config::Section;
 use laravel::hash::Password;
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
@@ -6,6 +7,7 @@ use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
+use crate::config::desktop::Desktop;
 use crate::models::User;
 
 #[laravel::input]
@@ -47,19 +49,25 @@ pub async fn show_login() -> Page {
     inertia::render("Auth/Login", props! {})
 }
 
-pub async fn show_register() -> Page {
-    inertia::render("Auth/Register", props! {})
+pub async fn show_register(desktop: Section<Desktop>) -> laravel::Result<Page> {
+    let first_admin = desktop.enabled && User::query().get().await?.is_empty();
+    Ok(inertia::render("Auth/Register", props! { firstAdmin => first_admin }))
 }
 
-pub async fn register(auth: Auth<User>, form: Valid<Register>) -> laravel::Result<Redirect> {
+pub async fn register(
+    auth: Auth<User>,
+    desktop: Section<Desktop>,
+    form: Valid<Register>,
+) -> laravel::Result<Redirect> {
+    let first_admin = desktop.enabled && User::query().get().await?.is_empty();
     let user = laravel::model::create!(User {
         username: form.username.clone(),
         name: User::capitalize_initial(&form.name),
         email: form.email.clone(),
         email_verified_at: None,
         password: &form.password,
-        role: "user",
-        is_admin: false,
+        role: if first_admin { "admin" } else { "user" },
+        is_admin: first_admin,
         must_change_password: false,
         token_version: 0,
     })

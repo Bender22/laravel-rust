@@ -9,6 +9,10 @@ publish = false
 [lib]
 name = "app"
 
+[[bin]]
+name = "salarios-desktop"
+path = "desktop/launcher.rs"
+
 [dependencies]
 laravel-rust = { version = "0.3", features = ["database-postgres", "database-sqlite", "redis", "sqs"] }
 base64 = "0.23"
