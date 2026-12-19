@@ -26,6 +26,7 @@ void createInertiaApp({
                 'Tasks/Index',
                 'Loto/Index',
                 'SalaryPlanner/Index',
+                'Money/Index',
                 'Admin/Users',
                 'Auth/Password',
                 'Settings/Index',

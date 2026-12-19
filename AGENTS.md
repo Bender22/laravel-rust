@@ -1,6 +1,11 @@
 # Laravel for Rust Application
 
-This is a full-stack Laravel for Rust application with an Inertia + React + TypeScript + Tailwind frontend.
+This is a full-stack Laravel for Rust application with an Inertia + Vue 3 + TypeScript + Tailwind frontend.
+
+## Product Context
+
+- Read [`docs/funcionalidades.md`](docs/funcionalidades.md) before changing an existing tab or adding a new one. It describes what each section does and where its implementation lives.
+- Read [`docs/temas-y-estilo.md`](docs/temas-y-estilo.md) for the visual rules. Every new or changed feature must follow the selected app theme and support light and dark mode.
 
 ## Project Layout
 
@@ -13,7 +18,7 @@ This is a full-stack Laravel for Rust application with an Inertia + React + Type
 - `src/console/` — Console commands.
 - `src/events/` & `src/listeners/` — Application events and listeners.
 - `database/migrations/` — SQL migrations.
-- `resources/js/pages/` — Inertia React page components.
+- `resources/js/pages/` — Inertia Vue page components.
 - `tests/` — Feature and direct component tests (`#[laravel::test]`).
 
 ## Commands

@@ -11,6 +11,7 @@ struct Access {
     can_add_loto: bool,
     can_delete_loto: bool,
     can_salary: bool,
+    can_money: bool,
     can_manage_accounts: bool,
     can_manage_settings: bool,
 }
@@ -28,6 +29,7 @@ async fn access(request: &Request) -> laravel::Result<Access> {
             can_add_loto: true,
             can_delete_loto: true,
             can_salary: true,
+            can_money: true,
             can_manage_accounts: true,
             can_manage_settings: true,
         });
@@ -42,6 +44,7 @@ async fn access(request: &Request) -> laravel::Result<Access> {
             can_add_loto: role.can_add_loto,
             can_delete_loto: role.can_delete_loto,
             can_salary: role.can_salary,
+            can_money: role.can_money,
             can_manage_accounts: role.can_manage_accounts,
             can_manage_settings: role.can_manage_settings,
         }))
@@ -61,6 +64,9 @@ pub async fn require_home_access(request: Request, next: Next) -> laravel::Resul
     }
     if access.can_salary {
         return Ok(Redirect::to("/salary-planner").into_response());
+    }
+    if access.can_money {
+        return Ok(Redirect::to("/money").into_response());
     }
     if access.can_manage_accounts {
         return Ok(Redirect::to("/admin/users").into_response());
@@ -113,6 +119,15 @@ pub async fn require_loto_delete(request: Request, next: Next) -> laravel::Resul
 #[middleware]
 pub async fn require_salary_access(request: Request, next: Next) -> laravel::Result<Response> {
     if access(&request).await?.can_salary {
+        Ok(next.run(request).await)
+    } else {
+        Err(laravel::abort(403))
+    }
+}
+
+#[middleware]
+pub async fn require_money_access(request: Request, next: Next) -> laravel::Result<Response> {
+    if access(&request).await?.can_money {
         Ok(next.run(request).await)
     } else {
         Err(laravel::abort(403))

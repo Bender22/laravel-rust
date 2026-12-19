@@ -13,8 +13,9 @@ pub struct StoreUser {
     #[transform(lowercase)]
     #[validate(required, max_length(80), unique(User::username))]
     username: String,
-    #[validate(required, max_length(255), unique(User::email))]
-    email: String,
+    #[transform(lowercase)]
+    #[validate(email, max_length(255), unique(User::email))]
+    email: Option<String>,
     #[validate(required, max_length(120))]
     name: String,
     #[validate(required)]
@@ -65,9 +66,13 @@ pub async fn store(
     {
         invalid!(role => "Solo un administrador puede asignar permisos de Ajustes.");
     }
+    let email = match form.email {
+        Some(email) => email,
+        None => placeholder_email(&form.username).await?,
+    };
     create!(User {
         username: form.username,
-        email: form.email,
+        email,
         name: User::capitalize_initial(&form.name),
         email_verified_at: None,
         password: &form.password,
@@ -126,6 +131,19 @@ pub async fn update_role(
     Ok(Redirect::to("/admin/users"))
 }
 
+pub async fn destroy(Authenticated(admin): Authenticated<User>, user: User) -> laravel::Result<Redirect> {
+    ensure_accounts_access(&admin).await?;
+    if user.id == admin.id {
+        invalid!(user => "No puedes eliminar la cuenta con la que has iniciado sesión.");
+    }
+    if user.is_administrator() {
+        invalid!(user => "No se pueden eliminar cuentas de administrador.");
+    }
+
+    user.delete().await?;
+    Ok(Redirect::to("/admin/users"))
+}
+
 async fn ensure_accounts_access(user: &User) -> laravel::Result<()> {
     if user.is_administrator() {
         return Ok(());
@@ -138,5 +156,23 @@ async fn ensure_accounts_access(user: &User) -> laravel::Result<()> {
         Ok(())
     } else {
         Err(laravel::abort(403))
+    }
+}
+
+async fn placeholder_email(username: &str) -> laravel::Result<String> {
+    let encoded = username.bytes().map(|byte| format!("{byte:02x}")).collect::<String>();
+    let mut suffix_number = 0;
+
+    loop {
+        let suffix = if suffix_number == 0 {
+            String::new()
+        } else {
+            format!("-{suffix_number}")
+        };
+        let email = format!("no-email+{encoded}{suffix}@users.focus.invalid");
+        if User::first_where(User::email.eq(email.clone())).await?.is_none() {
+            return Ok(email);
+        }
+        suffix_number += 1;
     }
 }

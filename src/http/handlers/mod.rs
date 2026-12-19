@@ -1,6 +1,7 @@
 pub mod auth;
 pub mod home;
 pub mod loto;
+pub mod money;
 pub mod oauth;
 pub mod roles;
 pub mod salary_planner;

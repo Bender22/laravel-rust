@@ -2344,3 +2344,39 @@ textarea {
         border-left: 0;
     }
 }
+@media (max-width: 960px) {
+    .app-header {
+        justify-content: space-between;
+    }
+    .app-header > .app-actions {
+        order: 2;
+    }
+    .app-header > .app-nav {
+        order: 3;
+        display: flex;
+        width: 100%;
+        max-width: 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+        -webkit-overflow-scrolling: touch;
+    }
+    .app-header > .app-nav .app-nav-link {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}
+@media (max-width: 480px) {
+    .app-header {
+        gap: 8px;
+        padding: 7px;
+    }
+    .app-header > .brand {
+        margin-right: auto;
+    }
+    .app-header .account-pill {
+        max-width: 82px;
+    }
+}
