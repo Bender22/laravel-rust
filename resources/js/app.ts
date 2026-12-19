@@ -1,6 +1,6 @@
 import '../css/app.css';
 import { createInertiaApp, router } from '@inertiajs/vue3';
-import { createApp, h } from 'vue';
+import { createApp, createSSRApp, h } from 'vue';
 import PrimeVue from 'primevue/config';
 import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
@@ -36,7 +36,8 @@ void createInertiaApp({
         return page;
     },
     setup({ el, App, props, plugin }) {
-        createApp({ render: () => h(App, props) })
+        const createVueApp = !el || el.hasAttribute('data-server-rendered') ? createSSRApp : createApp;
+        const app = createVueApp({ render: () => h(App, props) })
             .use(plugin)
             .use(PrimeVue, {
                 theme: { preset: AppTheme, options: { darkModeSelector: '.dark' } },
@@ -60,8 +61,13 @@ void createInertiaApp({
                     prevDecade: 'Década anterior',
                     nextDecade: 'Década siguiente',
                 },
-            })
-            .mount(el);
+            });
+
+        if (el) {
+            app.mount(el);
+        }
+
+        return app;
     },
 });
 
