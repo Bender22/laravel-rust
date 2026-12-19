@@ -24,7 +24,10 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: APP_URL
-        sync: false
+        fromService:
+          type: web
+          name: laravel-rust-app
+          envVarKey: RENDER_EXTERNAL_URL
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE
@@ -32,4 +35,4 @@ services:
       - key: QUEUE_CONNECTION
         value: database
       - key: INERTIA_SSR
-        value: "false"
+        value: "true"

@@ -6,6 +6,10 @@ if [ -z "${APP_KEY:-}" ]; then
     exit 1
 fi
 
+if [ -z "${APP_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+    export APP_URL="$RENDER_EXTERNAL_URL"
+fi
+
 node bootstrap/ssr/app.js &
 ssr_pid=$!
 app_pid=""
