@@ -29,7 +29,10 @@ pub async fn database() -> laravel::Result<()> {
         .await?;
     }
 
-    if LotoCombination::first_where(LotoCombination::deleted_at.is_null()).await?.is_none() {
+    if LotoCombination::first_where(LotoCombination::deleted_at.is_null())
+        .await?
+        .is_none()
+    {
         create!(LotoCombination {
             number_1: 5,
             number_2: 13,

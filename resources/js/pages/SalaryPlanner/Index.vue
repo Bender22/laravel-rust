@@ -108,9 +108,10 @@ async function loadHolidayCalendar(year: string) {
             const holidays = (await response.json()) as PublicHoliday[];
             const dates = Object.fromEntries(
                 holidays
-                    .filter((holiday) =>
-                        (!holiday.types || holiday.types.includes('Public')) &&
-                        (holiday.global || holiday.counties === null || holiday.counties?.includes(community)),
+                    .filter(
+                        (holiday) =>
+                            (!holiday.types || holiday.types.includes('Public')) &&
+                            (holiday.global || holiday.counties === null || holiday.counties?.includes(community)),
                     )
                     .map((holiday) => [holiday.date, holiday.localName]),
             );
@@ -118,7 +119,8 @@ async function loadHolidayCalendar(year: string) {
             holidayCalendarError.value = '';
         } catch {
             if (settingsForm.autonomous_community === community) {
-                holidayCalendarError.value = 'No se pudo consultar el calendario festivo. Puedes marcar los días manualmente.';
+                holidayCalendarError.value =
+                    'No se pudo consultar el calendario festivo. Puedes marcar los días manualmente.';
             }
         } finally {
             pendingHolidayLoads.value -= 1;
@@ -389,7 +391,9 @@ const previewOvertimeMinutes = computed(() => {
 const previewIsHoliday = computed(() => dayForm.is_holiday || isOfficialHoliday(dayForm.work_date));
 const previewPayCents = computed(() => {
     const regularRate = previewIsHoliday.value ? settingsForm.holiday_rate_cents : settingsForm.hourly_rate_cents;
-    const extraRate = previewIsHoliday.value ? settingsForm.holiday_overtime_rate_cents : settingsForm.overtime_rate_cents;
+    const extraRate = previewIsHoliday.value
+        ? settingsForm.holiday_overtime_rate_cents
+        : settingsForm.overtime_rate_cents;
     const regular = previewMinutes.value - previewOvertimeMinutes.value;
     return Math.round((regular * regularRate) / 60) + Math.round((previewOvertimeMinutes.value * extraRate) / 60);
 });
@@ -407,20 +411,26 @@ onMounted(() => {
     void loadHolidayCalendar(dayForm.work_date.slice(0, 4));
 });
 
-watch(() => settingsForm.autonomous_community, () => {
-    holidayCalendarError.value = '';
-    void loadHolidayCalendar(selectedYear.value);
-    void loadHolidayCalendar(dayForm.work_date.slice(0, 4));
-});
+watch(
+    () => settingsForm.autonomous_community,
+    () => {
+        holidayCalendarError.value = '';
+        void loadHolidayCalendar(selectedYear.value);
+        void loadHolidayCalendar(dayForm.work_date.slice(0, 4));
+    },
+);
 
 watch(selectedYear, (year) => {
     void loadHolidayCalendar(year);
 });
 
-watch(() => dayForm.work_date, (date, previousDate) => {
-    if (editingDay.value === null && date !== previousDate) dayForm.is_holiday = false;
-    void loadHolidayCalendar(date.slice(0, 4));
-});
+watch(
+    () => dayForm.work_date,
+    (date, previousDate) => {
+        if (editingDay.value === null && date !== previousDate) dayForm.is_holiday = false;
+        void loadHolidayCalendar(date.slice(0, 4));
+    },
+);
 
 function overtimeMinutes(day: WorkDay) {
     return overtimeByDayId.value[day.id] ?? Math.max(0, day.worked_minutes - settingsForm.regular_daily_minutes);
@@ -437,9 +447,7 @@ function payFor(day: WorkDay) {
     const ordinaryPay = holiday ? 0 : Math.round((regular * settingsForm.hourly_rate_cents) / 60);
     const overtimePay = holiday ? 0 : Math.round((overtime * settingsForm.overtime_rate_cents) / 60);
     const holidayPay = holiday ? Math.round((regular * settingsForm.holiday_rate_cents) / 60) : 0;
-    const holidayOvertimePay = holiday
-        ? Math.round((overtime * settingsForm.holiday_overtime_rate_cents) / 60)
-        : 0;
+    const holidayOvertimePay = holiday ? Math.round((overtime * settingsForm.holiday_overtime_rate_cents) / 60) : 0;
     return ordinaryPay + overtimePay + holidayPay + holidayOvertimePay;
 }
 
@@ -468,7 +476,8 @@ function totals(days: WorkDay[]) {
                 overtimePayCents: total.overtimePayCents + overtimePayCents,
                 holidayPayCents: total.holidayPayCents + holidayPayCents,
                 holidayOvertimePayCents: total.holidayOvertimePayCents + holidayOvertimePayCents,
-                payCents: total.payCents + ordinaryPayCents + overtimePayCents + holidayPayCents + holidayOvertimePayCents,
+                payCents:
+                    total.payCents + ordinaryPayCents + overtimePayCents + holidayPayCents + holidayOvertimePayCents,
             };
         },
         {
@@ -491,16 +500,56 @@ function totals(days: WorkDay[]) {
 const monthTotals = computed(() => totals(monthDays.value));
 const yearTotals = computed(() => totals(yearDays.value));
 const monthBreakdown = computed(() => [
-    { label: 'Horas ordinarias', minutes: monthTotals.value.ordinaryMinutes, amount: monthTotals.value.ordinaryPayCents, rate: settingsForm.hourly_rate_cents },
-    { label: 'Horas extra', minutes: monthTotals.value.overtimeMinutes, amount: monthTotals.value.overtimePayCents, rate: settingsForm.overtime_rate_cents },
-    { label: 'Horas festivas', minutes: monthTotals.value.holidayOrdinaryMinutes, amount: monthTotals.value.holidayPayCents, rate: settingsForm.holiday_rate_cents },
-    { label: 'Extra festiva', minutes: monthTotals.value.holidayOvertimeMinutes, amount: monthTotals.value.holidayOvertimePayCents, rate: settingsForm.holiday_overtime_rate_cents },
+    {
+        label: 'Horas ordinarias',
+        minutes: monthTotals.value.ordinaryMinutes,
+        amount: monthTotals.value.ordinaryPayCents,
+        rate: settingsForm.hourly_rate_cents,
+    },
+    {
+        label: 'Horas extra',
+        minutes: monthTotals.value.overtimeMinutes,
+        amount: monthTotals.value.overtimePayCents,
+        rate: settingsForm.overtime_rate_cents,
+    },
+    {
+        label: 'Horas festivas',
+        minutes: monthTotals.value.holidayOrdinaryMinutes,
+        amount: monthTotals.value.holidayPayCents,
+        rate: settingsForm.holiday_rate_cents,
+    },
+    {
+        label: 'Extra festiva',
+        minutes: monthTotals.value.holidayOvertimeMinutes,
+        amount: monthTotals.value.holidayOvertimePayCents,
+        rate: settingsForm.holiday_overtime_rate_cents,
+    },
 ]);
 const yearBreakdown = computed(() => [
-    { label: 'Horas ordinarias', minutes: yearTotals.value.ordinaryMinutes, amount: yearTotals.value.ordinaryPayCents, rate: settingsForm.hourly_rate_cents },
-    { label: 'Horas extra', minutes: yearTotals.value.overtimeMinutes, amount: yearTotals.value.overtimePayCents, rate: settingsForm.overtime_rate_cents },
-    { label: 'Horas festivas', minutes: yearTotals.value.holidayOrdinaryMinutes, amount: yearTotals.value.holidayPayCents, rate: settingsForm.holiday_rate_cents },
-    { label: 'Extra festiva', minutes: yearTotals.value.holidayOvertimeMinutes, amount: yearTotals.value.holidayOvertimePayCents, rate: settingsForm.holiday_overtime_rate_cents },
+    {
+        label: 'Horas ordinarias',
+        minutes: yearTotals.value.ordinaryMinutes,
+        amount: yearTotals.value.ordinaryPayCents,
+        rate: settingsForm.hourly_rate_cents,
+    },
+    {
+        label: 'Horas extra',
+        minutes: yearTotals.value.overtimeMinutes,
+        amount: yearTotals.value.overtimePayCents,
+        rate: settingsForm.overtime_rate_cents,
+    },
+    {
+        label: 'Horas festivas',
+        minutes: yearTotals.value.holidayOrdinaryMinutes,
+        amount: yearTotals.value.holidayPayCents,
+        rate: settingsForm.holiday_rate_cents,
+    },
+    {
+        label: 'Extra festiva',
+        minutes: yearTotals.value.holidayOvertimeMinutes,
+        amount: yearTotals.value.holidayOvertimePayCents,
+        rate: settingsForm.holiday_overtime_rate_cents,
+    },
 ]);
 const monthlyReport = computed(() =>
     Array.from({ length: 12 }, (_, index) => {
@@ -665,7 +714,9 @@ function exportPdf() {
                         class="app-control app-select"
                         overlay-class="app-select-overlay"
                     />
-                    <small class="app-hint">Activa festivos nacionales y autonómicos; los locales se marcan manualmente.</small>
+                    <small class="app-hint"
+                        >Activa festivos nacionales y autonómicos; los locales se marcan manualmente.</small
+                    >
                     <small v-if="isLoadingHolidayCalendar" class="app-hint">Consultando calendario festivo…</small>
                     <small v-if="holidayCalendarError" class="field-error">{{ holidayCalendarError }}</small>
                 </label>
@@ -691,7 +742,9 @@ function exportPdf() {
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="text-lg font-semibold">Jornada diaria</h2>
-                    <p class="mt-1 text-sm text-slate-500">Puedes añadir varios tramos al día; los festivos se detectan automáticamente.</p>
+                    <p class="mt-1 text-sm text-slate-500">
+                        Puedes añadir varios tramos al día; los festivos se detectan automáticamente.
+                    </p>
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-3">
                     <span
@@ -701,7 +754,12 @@ function exportPdf() {
                     >
                     <div class="salary-holiday-field">
                         <label class="salary-holiday-toggle min-h-11 flex items-center gap-2 text-sm">
-                            <input v-model="holidayChecked" :disabled="isOfficialHoliday(dayForm.work_date)" type="checkbox" /> Día festivo
+                            <input
+                                v-model="holidayChecked"
+                                :disabled="isOfficialHoliday(dayForm.work_date)"
+                                type="checkbox"
+                            />
+                            Día festivo
                         </label>
                         <small v-if="isOfficialHoliday(dayForm.work_date)" class="app-hint text-right">
                             {{ officialHolidayName(dayForm.work_date) }} · calendario nacional/autonómico
@@ -713,7 +771,9 @@ function exportPdf() {
                 <legend class="salary-entry-legend">¿Cómo quieres registrar el tiempo?</legend>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <Button
-                        type="button" severity="secondary" outlined
+                        type="button"
+                        severity="secondary"
+                        outlined
                         class="salary-mode-card"
                         :class="{ active: entryMode === 'hours' }"
                         :aria-pressed="entryMode === 'hours'"
@@ -728,7 +788,9 @@ function exportPdf() {
                         />
                     </Button>
                     <Button
-                        type="button" severity="secondary" outlined
+                        type="button"
+                        severity="secondary"
+                        outlined
                         class="salary-mode-card"
                         :class="{ active: entryMode === 'times' }"
                         :aria-pressed="entryMode === 'times'"
@@ -762,19 +824,19 @@ function exportPdf() {
                         panel-class="salary-popup"
                         @month-change="onWorkCalendarMonthChange"
                     >
-                    <template #date="{ date }">
-                        <span
-                            class="salary-calendar-day"
-                            :class="{ 'is-holiday': isOfficialHoliday(calendarDateKey(date)) }"
-                            :title="officialHolidayName(calendarDateKey(date))"
-                        >
-                            {{ date.day }}
-                        </span>
-                    </template>
+                        <template #date="{ date }">
+                            <span
+                                class="salary-calendar-day"
+                                :class="{ 'is-holiday': isOfficialHoliday(calendarDateKey(date)) }"
+                                :title="officialHolidayName(calendarDateKey(date))"
+                            >
+                                {{ date.day }}
+                            </span>
+                        </template>
                     </DatePicker>
-<!--                    <small v-if="settingsForm.autonomous_community" class="salary-calendar-legend">-->
-<!--                        <span aria-hidden="true" /> Festivo nacional o autonómico-->
-<!--                    </small>-->
+                    <!--                    <small v-if="settingsForm.autonomous_community" class="salary-calendar-legend">-->
+                    <!--                        <span aria-hidden="true" /> Festivo nacional o autonómico-->
+                    <!--                    </small>-->
                 </div>
                 <label v-if="entryMode === 'hours'" class="salary-field"
                     >Horas trabajadas
@@ -862,9 +924,8 @@ function exportPdf() {
                     >Completa las horas para ver la estimación de la jornada.</span
                 >
                 <p v-if="entryMode === 'times'" class="mt-2 text-xs text-slate-500">
-                    Haz doble clic sobre la hora o los minutos para escribirlos.
-                    Si la salida es después de medianoche, se contará como el día siguiente. No se descuentan las
-                    pausas.
+                    Haz doble clic sobre la hora o los minutos para escribirlos. Si la salida es después de medianoche,
+                    se contará como el día siguiente. No se descuentan las pausas.
                 </p>
             </div>
             <small v-if="dayForm.errors.work_date" class="field-error mt-2">{{ dayForm.errors.work_date }}</small>
@@ -885,7 +946,10 @@ function exportPdf() {
                 <label for="report-month">Mes del informe</label>
                 <div class="filter-group items-center">
                     <Button
-                        type="button" severity="secondary" text size="small"
+                        type="button"
+                        severity="secondary"
+                        text
+                        size="small"
                         class="filter-button"
                         aria-label="Mes anterior"
                         @click="shiftMonth(-1)"
@@ -902,7 +966,10 @@ function exportPdf() {
                         panel-class="salary-popup"
                     />
                     <Button
-                        type="button" severity="secondary" text size="small"
+                        type="button"
+                        severity="secondary"
+                        text
+                        size="small"
                         class="filter-button"
                         aria-label="Mes siguiente"
                         @click="shiftMonth(1)"
@@ -996,7 +1063,10 @@ function exportPdf() {
                     >
                         <td class="py-2 text-left">
                             <Button
-                                type="button" severity="secondary" text size="small"
+                                type="button"
+                                severity="secondary"
+                                text
+                                size="small"
                                 class="salary-month-select underline print:no-underline"
                                 @click="monthInput = row.month"
                             >
@@ -1048,8 +1118,23 @@ function exportPdf() {
                         <strong>{{ formatMoney(payFor(day)) }}</strong>
                     </p>
                     <div class="salary-no-print flex gap-2">
-                        <Button class="reset-button" type="button" severity="secondary" outlined size="small" @click="editDay(day)">Editar</Button
-                        ><Button class="reset-button" type="button" severity="danger" outlined size="small" @click="pendingDelete = day">Eliminar</Button>
+                        <Button
+                            class="reset-button"
+                            type="button"
+                            severity="secondary"
+                            outlined
+                            size="small"
+                            @click="editDay(day)"
+                            >Editar</Button
+                        ><Button
+                            class="reset-button"
+                            type="button"
+                            severity="danger"
+                            outlined
+                            size="small"
+                            @click="pendingDelete = day"
+                            >Eliminar</Button
+                        >
                     </div>
                 </div>
             </div>

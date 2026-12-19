@@ -7,7 +7,7 @@ use laravel::auth::Authenticated;
 use laravel::db;
 use laravel::model::{create, update};
 use laravel::prelude::*;
-use rand::RngCore;
+use rand::Rng;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use url::Url;
@@ -134,8 +134,8 @@ pub async fn exchange_code(Valid(request): Valid<TokenRequest>) -> laravel::Resu
     }
 
     let response = match request.grant_type.as_str() {
-        "authorization_code" => exchange_authorization_code(&request, &oauth).await?,
-        "refresh_token" => exchange_refresh_token(&request, &oauth).await?,
+        "authorization_code" => exchange_authorization_code(&request, oauth).await?,
+        "refresh_token" => exchange_refresh_token(&request, oauth).await?,
         _ => return Err(laravel::abort(400)),
     };
 
@@ -218,7 +218,7 @@ async fn exchange_refresh_token(request: &TokenRequest, oauth: &OAuth) -> larave
             &stored.client_id,
             stored.scope.clone(),
             Some(stored.family_id.clone()),
-            Some(stored.expires_at.clone()),
+            Some(stored.expires_at),
             oauth,
         )
         .await?;

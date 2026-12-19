@@ -22,7 +22,7 @@ RUN cargo build --release --locked
 FROM debian:bookworm-slim AS runtime
 
 WORKDIR /app
-ENV APP_ENV=production APP_DEBUG=false
+ENV APP_ENV=production APP_DEBUG=false APP_BASE_PATH=/app
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates libgcc-s1 libssl3 \
     && rm -rf /var/lib/apt/lists/* \
@@ -32,7 +32,6 @@ RUN apt-get update \
 COPY --from=builder --chown=app:app /app/target/release/laravel-rust /app/app
 COPY --from=assets --chown=app:app /app/public /app/public
 COPY --chown=app:app resources/views ./resources/views
-COPY --chown=app:app .env.example ./.env.example
 USER app
 EXPOSE 10000
-CMD ["sh", "-c", "./app migrate --force && exec ./app serve --host 0.0.0.0 --port ${PORT:-10000}"]
+CMD ["sh", "-c", "test -n \"${APP_KEY:-}\" || { echo 'APP_KEY is required. Set it in the Render service Environment settings.' >&2; exit 1; }; ./app migrate --force && exec ./app serve --host 0.0.0.0 --port ${PORT:-10000}"]
