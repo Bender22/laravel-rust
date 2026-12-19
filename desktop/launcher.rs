@@ -56,8 +56,7 @@ fn run() -> Result<(), String> {
     if !server_exe.is_file() {
         return Err("Falta laravel-rust.exe junto a SalariosDesktop.exe.".to_owned());
     }
-    fs::create_dir_all(&storage_app)
-        .map_err(|error| format!("No se pudo crear la carpeta de datos: {error}"))?;
+    fs::create_dir_all(&storage_app).map_err(|error| format!("No se pudo crear la carpeta de datos: {error}"))?;
     let installed_build_path = storage_app.join("desktop-build-id");
     let installed_build = fs::read_to_string(&installed_build_path).unwrap_or_default();
     if installed_build != package_id {
@@ -78,11 +77,10 @@ fn run() -> Result<(), String> {
     if !app_key_path.exists() {
         let key = rand::random::<[u8; 32]>();
         let key = format!("base64:{}", base64::engine::general_purpose::STANDARD.encode(key));
-        fs::write(&app_key_path, key)
-            .map_err(|error| format!("No se pudo guardar la clave local: {error}"))?;
+        fs::write(&app_key_path, key).map_err(|error| format!("No se pudo guardar la clave local: {error}"))?;
     }
-    let app_key = fs::read_to_string(&app_key_path)
-        .map_err(|error| format!("No se pudo leer la clave local: {error}"))?;
+    let app_key =
+        fs::read_to_string(&app_key_path).map_err(|error| format!("No se pudo leer la clave local: {error}"))?;
 
     let port = load_or_choose_port(&app_data.join("desktop-port"))?;
     ensure_port_available(port)?;
@@ -156,7 +154,9 @@ fn run() -> Result<(), String> {
     }
 
     let heartbeat = storage_app.join("desktop-heartbeat");
+    let close_signal = storage_app.join("desktop-close-signal");
     let _ = fs::remove_file(&heartbeat);
+    let _ = fs::remove_file(&close_signal);
     let browser = Command::new(edge)
         .arg(format!("--app={url}"))
         .arg(format!("--user-data-dir={}", profile.display()))
@@ -177,7 +177,7 @@ fn run() -> Result<(), String> {
         }
     };
 
-    let close_result = wait_for_app_close(&mut server, &heartbeat);
+    let close_result = wait_for_app_close(&mut server, &heartbeat, &close_signal);
     if browser.try_wait().ok().flatten().is_none() {
         let _ = browser.kill();
         let _ = browser.wait();
@@ -228,13 +228,17 @@ fn copy_directory(source: &Path, destination: &Path) -> std::io::Result<()> {
 }
 
 fn ensure_port_available(port: u16) -> Result<(), String> {
-    TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port))
-        .map(|_| ())
-        .map_err(|_| {
-            format!(
-                "El puerto local {port} ya está ocupado. Cierra otra instancia de Salarios y vuelve a intentarlo."
-            )
-        })
+    let address = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), port);
+    for _ in 0..40 {
+        if TcpListener::bind(address).is_ok() {
+            return Ok(());
+        }
+        thread::sleep(Duration::from_millis(250));
+    }
+
+    Err(format!(
+        "El puerto local {port} sigue ocupado. Cierra otra instancia de Salarios y vuelve a intentarlo."
+    ))
 }
 
 fn load_or_choose_port(path: &Path) -> Result<u16, String> {
@@ -245,10 +249,7 @@ fn load_or_choose_port(path: &Path) -> Result<u16, String> {
         return Ok(port);
     }
 
-    let preferred = TcpListener::bind(SocketAddr::new(
-        IpAddr::V4(Ipv4Addr::LOCALHOST),
-        PREFERRED_PORT,
-    ));
+    let preferred = TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), PREFERRED_PORT));
     let listener = match preferred {
         Ok(listener) => listener,
         Err(_) => TcpListener::bind(SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0))
@@ -259,8 +260,7 @@ fn load_or_choose_port(path: &Path) -> Result<u16, String> {
         .map_err(|error| format!("No se pudo obtener el puerto local: {error}"))?
         .port();
     drop(listener);
-    fs::write(path, port.to_string())
-        .map_err(|error| format!("No se pudo guardar el puerto local: {error}"))?;
+    fs::write(path, port.to_string()).map_err(|error| format!("No se pudo guardar el puerto local: {error}"))?;
     Ok(port)
 }
 
@@ -300,8 +300,7 @@ fn find_edge() -> Option<PathBuf> {
 
 fn configure_browser_profile(profile: &Path) -> Result<(), String> {
     let default_profile = profile.join("Default");
-    fs::create_dir_all(&default_profile)
-        .map_err(|error| format!("No se pudo crear el perfil de Edge: {error}"))?;
+    fs::create_dir_all(&default_profile).map_err(|error| format!("No se pudo crear el perfil de Edge: {error}"))?;
     let preferences_path = default_profile.join("Preferences");
     let mut preferences: Value = if preferences_path.exists() {
         let content = fs::read_to_string(&preferences_path)
@@ -320,13 +319,13 @@ fn configure_browser_profile(profile: &Path) -> Result<(), String> {
 
     let serialized = serde_json::to_vec(&preferences)
         .map_err(|error| format!("No se pudieron guardar las preferencias: {error}"))?;
-    fs::write(preferences_path, serialized)
-        .map_err(|error| format!("No se pudieron guardar las preferencias: {error}"))
+    fs::write(preferences_path, serialized).map_err(|error| format!("No se pudieron guardar las preferencias: {error}"))
 }
 
-fn wait_for_app_close(server: &mut Child, heartbeat: &Path) -> Result<(), String> {
+fn wait_for_app_close(server: &mut Child, heartbeat: &Path, close_signal: &Path) -> Result<(), String> {
     let started = Instant::now();
     let mut received_heartbeat = false;
+    let mut close_signal_seen = None;
 
     loop {
         if let Some(status) = server
@@ -347,6 +346,15 @@ fn wait_for_app_close(server: &mut Child, heartbeat: &Path) -> Result<(), String
             }
         } else if received_heartbeat {
             return Ok(());
+        }
+
+        if close_signal.exists() {
+            let signal_seen = close_signal_seen.get_or_insert_with(Instant::now);
+            if signal_seen.elapsed() >= Duration::from_secs(3) {
+                return Ok(());
+            }
+        } else {
+            close_signal_seen = None;
         }
 
         if !received_heartbeat && started.elapsed() > Duration::from_secs(45) {

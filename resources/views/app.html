@@ -15,6 +15,9 @@
         {{ vite("resources/js/app.ts") }}
         <script>
             if (window.location.hostname === '127.0.0.1') {
+                window.addEventListener('pagehide', () => {
+                    fetch('/desktop/close', { cache: 'no-store', keepalive: true }).catch(() => {});
+                });
                 const desktopHeartbeat = () => {
                     fetch('/desktop/heartbeat', { cache: 'no-store' }).then((response) => {
                         if (response.ok && !window.desktopHeartbeatTimer) {
@@ -22,7 +25,9 @@
                         }
                     }).catch(() => {});
                 };
-                desktopHeartbeat();
+                fetch('/desktop/open', { cache: 'no-store' }).then((response) => {
+                    if (response.ok) desktopHeartbeat();
+                }).catch(() => {});
             }
         </script>
         {{ inertia_head }}

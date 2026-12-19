@@ -10,6 +10,8 @@ use crate::http::middleware::{
 
 pub fn routes(route: &mut Router) {
     route.get("/desktop/heartbeat", desktop::heartbeat);
+    route.get("/desktop/close", desktop::close);
+    route.get("/desktop/open", desktop::open);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", auth::show_login);
