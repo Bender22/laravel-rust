@@ -17,9 +17,12 @@ services:
       - key: DB_CONNECTION
         value: postgres
       - key: DATABASE_URL
+        # Supabase: Session pooler URI (port 5432) with sslmode=require.
         sync: false
       - key: APP_KEY
         sync: false
+      - key: JWT_SECRET
+        generateValue: true
       - key: APP_URL
         sync: false
       - key: SESSION_DRIVER
