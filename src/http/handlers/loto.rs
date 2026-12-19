@@ -17,7 +17,7 @@ pub struct StoreLotoNumbers {
 pub struct LotoFilters {
     #[validate(max_length(17))]
     search: Option<String>,
-    #[validate(one_of("5", "10"))]
+    #[validate(one_of(["5", "10"]))]
     page_size: Option<String>,
 }
 
@@ -25,7 +25,11 @@ pub async fn index(
     Authenticated(user): Authenticated<User>,
     Query(filters): Query<LotoFilters>,
 ) -> laravel::Result<Page> {
-    let combinations_per_page = if filters.page_size.as_deref() == Some("10") { 10 } else { 5 };
+    let combinations_per_page = if filters.page_size.as_deref() == Some("10") {
+        10
+    } else {
+        5
+    };
     let combinations = LotoCombination::query()
         .filter(LotoCombination::user_id.eq(Some(user.id)))
         .filter(LotoCombination::deleted_at.is_null())

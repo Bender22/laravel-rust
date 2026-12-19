@@ -137,7 +137,9 @@ function selectColorTheme(theme: ColorTheme) {
             <div ref="accountMenuRoot" class="account-menu" @keydown.esc.stop="accountMenuOpen = false">
                 <Button
                     class="account-menu-trigger"
-                    type="button" severity="secondary" text
+                    type="button"
+                    severity="secondary"
+                    text
                     aria-haspopup="true"
                     aria-controls="account-menu-panel"
                     :aria-expanded="accountMenuOpen"
@@ -172,7 +174,15 @@ function selectColorTheme(theme: ColorTheme) {
                     </Link>
                 </div>
             </div>
-            <Button class="logout-button" type="button" severity="secondary" outlined size="small" aria-label="Cerrar sesión" @click="router.post('/logout')">
+            <Button
+                class="logout-button"
+                type="button"
+                severity="secondary"
+                outlined
+                size="small"
+                aria-label="Cerrar sesión"
+                @click="router.post('/logout')"
+            >
                 <i class="pi pi-sign-out" aria-hidden="true" /><span class="hidden sm:inline">Salir</span>
             </Button>
         </div>
@@ -211,7 +221,11 @@ function selectColorTheme(theme: ColorTheme) {
                             <strong>{{ theme.name }}</strong>
                             <small>{{ theme.description }}</small>
                         </span>
-                        <i v-if="selectedTheme === theme.id" class="pi pi-check theme-choice-check" aria-hidden="true" />
+                        <i
+                            v-if="selectedTheme === theme.id"
+                            class="pi pi-check theme-choice-check"
+                            aria-hidden="true"
+                        />
                     </button>
                 </div>
             </section>

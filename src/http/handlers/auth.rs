@@ -101,7 +101,10 @@ pub async fn logout(auth: Auth<User>, inertia: inertia::Inertia) -> laravel::Res
 }
 
 pub async fn show_password(Authenticated(user): Authenticated<User>) -> Page {
-    inertia::render("Auth/Password", props! { mustChange => user.must_change_password, user })
+    inertia::render(
+        "Auth/Password",
+        props! { mustChange => user.must_change_password, user },
+    )
 }
 
 pub async fn update_password(

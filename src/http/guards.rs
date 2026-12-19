@@ -13,7 +13,7 @@ pub struct JwtGuard;
 impl RequestGuard for JwtGuard {
     type User = User;
 
-    async fn user(&self, request: &Request) -> laravel::Result<Option<User>> {
+    async fn user(&self, request: &mut Request) -> laravel::Result<Option<User>> {
         let Some(token) = request.bearer_token() else {
             return Ok(None);
         };

@@ -32,9 +32,7 @@ const databaseDrivers = [
                         Elige el motor que se utilizará en el próximo inicio.
                     </p>
                 </div>
-                <div
-                    class="database-engine-card mb-5 rounded-2xl px-4 py-3"
-                >
+                <div class="database-engine-card mb-5 rounded-2xl px-4 py-3">
                     <p class="text-xs font-medium text-slate-500">Motor en uso</p>
                     <p class="mt-1 font-semibold">{{ props.activeDatabase === 'sqlite' ? 'SQLite' : 'PostgreSQL' }}</p>
                 </div>

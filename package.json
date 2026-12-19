@@ -14,8 +14,8 @@
         "check:fix": "vp check --fix"
     },
     "dependencies": {
-        "@inertiajs/vue3": "^3.8.0",
         "@inertiajs/vite": "^3.8.0",
+        "@inertiajs/vue3": "^3.8.0",
         "@primeuix/themes": "^1.2.3",
         "@tailwindcss/vite": "^4.3.3",
         "@vitejs/plugin-vue": "^6.0.4",
@@ -23,8 +23,8 @@
         "primevue": "^4.3.5",
         "tailwindcss": "^4.3.3",
         "typescript": "^5.9.3",
-        "vue": "^3.5.24",
-        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
+        "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+        "vue": "^3.5.24"
     },
     "devDependencies": {
         "@types/node": "^22.13.5",
