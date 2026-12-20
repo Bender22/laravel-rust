@@ -21,8 +21,10 @@ fn database(env: &Env) -> Database {
         }
     });
 
-    let persisted_driver = std::fs::read_to_string("storage/app/database-driver")
-        .ok()
+    let testing = env.get::<String>("APP_ENV").unwrap_or_default() == "testing";
+    let persisted_driver = (!testing)
+        .then(|| std::fs::read_to_string("storage/app/database-driver").ok())
+        .flatten()
         .map(|driver| driver.trim().to_owned())
         .filter(|driver| matches!(driver.as_str(), "postgres" | "sqlite"));
     if let Some(driver) = persisted_driver {
@@ -33,7 +35,7 @@ fn database(env: &Env) -> Database {
         .add_connection("postgres", ConnectionConfig::new(postgres_url))
         .add_connection("sqlite", ConnectionConfig::new(sqlite_url));
 
-    if !std::path::Path::new("storage/app/database-driver").exists() {
+    if testing || !std::path::Path::new("storage/app/database-driver").exists() {
         database.apply_env(env);
     }
 

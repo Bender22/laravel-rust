@@ -52,8 +52,12 @@ function confirmDeleteTask() {
     deleteProcessing.value = true;
     router.delete(`/tasks/${pendingDelete.value.id}`, {
         preserveScroll: true,
-        onSuccess: () => { pendingDelete.value = null; },
-        onFinish: () => { deleteProcessing.value = false; },
+        onSuccess: () => {
+            pendingDelete.value = null;
+        },
+        onFinish: () => {
+            deleteProcessing.value = false;
+        },
     });
 }
 </script>
