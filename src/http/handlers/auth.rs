@@ -27,8 +27,8 @@ pub struct Register {
     username: String,
     #[validate(required, max_length(120))]
     name: String,
-    #[validate(required, email, max_length(255), unique(User::email))]
-    email: String,
+    #[validate(email, max_length(255), unique(User::email))]
+    email: Option<String>,
     #[validate(required, password, confirmed)]
     password: Password,
 }
@@ -52,10 +52,14 @@ pub async fn show_register() -> Page {
 }
 
 pub async fn register(auth: Auth<User>, form: Valid<Register>) -> laravel::Result<Redirect> {
+    let email = match form.email.clone() {
+        Some(email) => email,
+        None => super::users::placeholder_email(&form.username).await?,
+    };
     let user = laravel::model::create!(User {
         username: form.username.clone(),
         name: User::capitalize_initial(&form.name),
-        email: form.email.clone(),
+        email,
         email_verified_at: None,
         password: &form.password,
         role: "user",

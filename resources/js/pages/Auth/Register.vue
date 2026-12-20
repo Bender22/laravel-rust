@@ -5,7 +5,7 @@ import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import PasswordInput from 'primevue/password';
 
-const form = useForm({ username: '', name: '', email: '', password: '', password_confirmation: '' });
+const form = useForm({ username: '', name: '', password: '', password_confirmation: '' });
 function measureStrength(value: string) {
     if (!value) return 0;
     let score = 0;
@@ -58,19 +58,6 @@ const canSubmit = computed(() => form.password.length >= 8 && confirmationMatche
                         required
                         aria-required="true"
                     /><small v-if="form.errors.name" class="field-error">{{ form.errors.name }}</small>
-                </div>
-                <div>
-                    <label class="field-label" for="email"
-                        >Correo electrónico <span class="required-mark" aria-hidden="true">*</span></label
-                    ><InputText
-                        id="email"
-                        v-model="form.email"
-                        class="w-full"
-                        type="email"
-                        autocomplete="email"
-                        required
-                        aria-required="true"
-                    /><small v-if="form.errors.email" class="field-error">{{ form.errors.email }}</small>
                 </div>
                 <div
                     class="password-field-group"
