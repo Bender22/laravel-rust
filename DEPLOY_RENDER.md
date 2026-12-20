@@ -1,6 +1,6 @@
 ﻿# Desplegar en Render con Supabase
 
-El repositorio incluye `render.yaml.old` y un Dockerfile para desplegar Laravel for Rust como servicio web de Render. El contenedor compila el frontend y el binario Rust; al arrancar, ejecuta las migraciones y escucha en el puerto `PORT`. La base de datos vive en Supabase y se configura con `DATABASE_URL`.
+El repositorio incluye `render.yaml.old` y un Dockerfile para desplegar Laravel for Rust como servicio web de Render. El contenedor compila los assets de cliente y SSR, inicia el servidor SSR de Node, aplica las migraciones y levanta el servidor Rust en el puerto `PORT`. Render debe proporcionar `APP_KEY` y `DATABASE_URL`; el Blueprint obtiene `APP_URL` de la URL pública que Render asigna. La base de datos vive en Supabase.
 
 ## Preparar Supabase
 
@@ -62,10 +62,9 @@ En el Dashboard de Render:
 6. Cuando Render solicite las variables manuales, configura:
    - `DATABASE_URL`: el URI Session pooler de Supabase con `sslmode=require`.
    - `APP_KEY`: el valor que generaste arriba.
-   - `APP_URL`: la URL pública HTTPS del servicio, normalmente `https://laravel-rust-app.onrender.com`.
 7. Pulsa **Deploy Blueprint** (en algunas pantallas aparece como **Apply**) y espera a que el servicio quede Live.
 
-El Blueprint genera y conserva `JWT_SECRET` automáticamente. Si Render asigna una URL pública distinta, actualiza `APP_URL` en **Environment** con la URL real del servicio.
+El Blueprint genera y conserva `JWT_SECRET` automáticamente y obtiene `APP_URL` de `RENDER_EXTERNAL_URL`. Si configuras un dominio propio, actualiza `APP_URL` en **Environment** con su URL HTTPS.
 
 Comprueba el despliegue en `https://<tu-servicio>.onrender.com/up`. Si los logs indican que falta `APP_KEY`, abre **Dashboard → servicio → Environment**, crea o actualiza `APP_KEY` con el valor generado arriba y guarda los cambios para que Render reinicie el servicio. El contenedor valida esta variable al arrancar y muestra un error explícito antes de ejecutar migraciones si está vacía.
 

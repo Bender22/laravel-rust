@@ -1,5 +1,6 @@
 mod loto_combination;
 mod loto_number;
+mod money_entry;
 mod oauth_authorization_code;
 mod oauth_refresh_token;
 mod role;
@@ -10,6 +11,7 @@ mod work_day;
 
 pub use loto_combination::LotoCombination;
 pub use loto_number::LotoNumber;
+pub use money_entry::MoneyEntry;
 pub use oauth_authorization_code::OAuthAuthorizationCode;
 pub use oauth_refresh_token::OAuthRefreshToken;
 pub use role::Role;

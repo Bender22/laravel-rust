@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { Link, router } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 
-type Section = 'home' | 'tasks' | 'loto' | 'salary' | 'users' | 'settings' | 'account';
+type Section = 'home' | 'tasks' | 'loto' | 'salary' | 'money' | 'users' | 'settings' | 'account';
 type ColorTheme = 'midnight' | 'ocean' | 'forest' | 'amethyst' | 'amber' | 'burgundy';
 interface Permissions {
     can_home: boolean;
@@ -12,6 +12,7 @@ interface Permissions {
     can_add_loto: boolean;
     can_delete_loto: boolean;
     can_salary: boolean;
+    can_money: boolean;
     can_manage_accounts: boolean;
     can_manage_settings: boolean;
 }
@@ -117,20 +118,20 @@ function selectColorTheme(theme: ColorTheme) {
                 ><i class="pi pi-wallet" aria-hidden="true" /><span>Salarios</span></Link
             >
             <Link
+                v-if="permissions.can_money"
+                href="/money"
+                class="app-nav-link"
+                :class="{ active: current === 'money' }"
+                :aria-current="current === 'money' ? 'page' : undefined"
+                ><i class="pi pi-chart-line" aria-hidden="true" /><span>Finanzas</span></Link
+            >
+            <Link
                 v-if="permissions.can_manage_accounts"
                 href="/admin/users"
                 class="app-nav-link"
                 :class="{ active: current === 'users' }"
                 :aria-current="current === 'users' ? 'page' : undefined"
                 ><i class="pi pi-users" aria-hidden="true" /><span>Cuentas</span></Link
-            >
-            <Link
-                v-if="permissions.can_manage_settings"
-                href="/settings"
-                class="app-nav-link"
-                :class="{ active: current === 'settings' }"
-                :aria-current="current === 'settings' ? 'page' : undefined"
-                ><i class="pi pi-cog" aria-hidden="true" /><span>Ajustes</span></Link
             >
         </nav>
         <div class="app-actions">
@@ -171,6 +172,15 @@ function selectColorTheme(theme: ColorTheme) {
                     <Link href="/settings/password" class="account-menu-item" @click="accountMenuOpen = false">
                         <i class="pi pi-key" aria-hidden="true" />
                         Cambiar contraseña
+                    </Link>
+                    <Link
+                        v-if="permissions.can_manage_settings"
+                        href="/settings"
+                        class="account-menu-item"
+                        @click="accountMenuOpen = false"
+                    >
+                        <i class="pi pi-cog" aria-hidden="true" />
+                        Ajustes
                     </Link>
                 </div>
             </div>

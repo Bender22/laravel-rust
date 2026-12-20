@@ -12,6 +12,7 @@ pub struct Role {
     pub can_add_loto: bool,
     pub can_delete_loto: bool,
     pub can_salary: bool,
+    pub can_money: bool,
     pub can_manage_accounts: bool,
     pub can_manage_settings: bool,
     pub created_at: Timestamp,

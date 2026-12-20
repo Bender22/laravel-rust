@@ -25,6 +25,11 @@ Laravel for Rust has extensive and thorough [documentation](https://laravel.com/
 
 See [DEPLOY_RENDER.md](DEPLOY_RENDER.md) for the Render Docker deployment setup.
 
+## Project Guide
+
+- [Application features](docs/funcionalidades.md)
+- [Themes and visual style](docs/temas-y-estilo.md)
+
 ## Code of Conduct
 
 In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).

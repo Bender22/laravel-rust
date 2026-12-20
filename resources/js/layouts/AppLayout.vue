@@ -17,6 +17,7 @@ interface Permissions {
     can_add_loto: boolean;
     can_delete_loto: boolean;
     can_salary: boolean;
+    can_money: boolean;
     can_manage_accounts: boolean;
     can_manage_settings: boolean;
 }
@@ -26,6 +27,7 @@ const current = computed(() => {
     if (page.component === 'Tasks/Index') return 'tasks';
     if (page.component === 'Loto/Index') return 'loto';
     if (page.component === 'SalaryPlanner/Index') return 'salary';
+    if (page.component === 'Money/Index') return 'money';
     if (page.component === 'Admin/Users') return 'users';
     if (page.component === 'Settings/Index') return 'settings';
     if (page.component === 'Auth/Password') return 'account';

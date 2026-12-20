@@ -4,6 +4,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import DatePicker from 'primevue/datepicker';
 import Select from 'primevue/select';
+import ConfirmDeleteModal from '../../components/ConfirmDeleteModal.vue';
 
 interface SalarySettings {
     hourly_rate_cents: number;
@@ -80,6 +81,7 @@ const dayForm = useForm({
 const entryMode = ref<'hours' | 'times'>('hours');
 const editingDay = ref<number | null>(null);
 const pendingDelete = ref<WorkDay | null>(null);
+const deleteProcessing = ref(false);
 const monthInput = ref(props.today.slice(0, 7));
 const selectedMonth = computed(() => monthInput.value || props.today.slice(0, 7));
 const holidayCalendars = ref<Record<string, Record<string, string>>>({});
@@ -614,11 +616,15 @@ function cancelEdit() {
 }
 
 function confirmDelete() {
-    if (!pendingDelete.value) return;
+    if (!pendingDelete.value || deleteProcessing.value) return;
+    deleteProcessing.value = true;
     router.delete(`/salary-planner/work-days/${pendingDelete.value.id}`, {
         preserveScroll: true,
         onSuccess: () => {
             pendingDelete.value = null;
+        },
+        onFinish: () => {
+            deleteProcessing.value = false;
         },
     });
 }
@@ -1148,29 +1154,12 @@ function exportPdf() {
         </section>
     </main>
 
-    <div
-        v-if="pendingDelete"
-        class="salary-no-print fixed inset-0 z-[100] grid place-items-center bg-slate-950/45 p-4"
-        @click.self="pendingDelete = null"
-    >
-        <section
-            class="surface w-full max-w-xs rounded-2xl p-5 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-workday-title"
-        >
-            <h2 id="delete-workday-title" class="text-base font-semibold">¿Eliminar esta jornada?</h2>
-            <p class="mt-2 text-sm text-slate-500">
-                {{ pendingDelete.work_date }} · {{ formatHours(pendingDelete.worked_minutes) }}
-            </p>
-            <div class="mt-4 flex justify-end gap-2">
-                <Button type="button" label="Cancelar" severity="secondary" text @click="pendingDelete = null" /><Button
-                    type="button"
-                    label="Eliminar"
-                    severity="danger"
-                    @click="confirmDelete"
-                />
-            </div>
-        </section>
-    </div>
+    <ConfirmDeleteModal
+        :open="pendingDelete !== null"
+        title="¿Eliminar esta jornada?"
+        :details="pendingDelete ? `${pendingDelete.work_date} · ${formatHours(pendingDelete.worked_minutes)}` : ''"
+        :processing="deleteProcessing"
+        @close="pendingDelete = null"
+        @confirm="confirmDelete"
+    />
 </template>

@@ -4,6 +4,7 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import Button from 'primevue/button';
 import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
+import ConfirmDeleteModal from '../../components/ConfirmDeleteModal.vue';
 
 interface LotoCombination {
     id: number;
@@ -490,46 +491,13 @@ function searchInputStyle(index: number) {
             </div>
         </div>
     </main>
-    <div
-        v-if="pendingDelete"
-        class="fixed inset-0 z-[100] grid place-items-center bg-slate-950/45 p-4"
-        @click.self="pendingDelete = null"
-    >
-        <section
-            class="surface w-full max-w-xs rounded-2xl p-5 shadow-2xl"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-combination-title"
-        >
-            <div
-                class="mb-3 grid h-9 w-9 place-items-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-300"
-            >
-                <i class="pi pi-trash" aria-hidden="true" />
-            </div>
-            <h2 id="delete-combination-title" class="text-base font-semibold">
-                ¿Está seguro de que quiere eliminar esta combinación?
-            </h2>
-            <p class="mt-2 text-sm font-medium text-slate-500">{{ combinationNumbers(pendingDelete).join(', ') }}</p>
-            <p v-if="deleteError" class="field-error mt-3" role="alert">{{ deleteError }}</p>
-            <div class="mt-4 flex justify-end gap-2">
-                <Button
-                    type="button"
-                    label="Cancelar"
-                    severity="secondary"
-                    text
-                    :disabled="isDeleting"
-                    @click="pendingDelete = null"
-                />
-                <Button
-                    type="button"
-                    icon="pi pi-trash"
-                    label="Eliminar"
-                    aria-label="Confirmar eliminación"
-                    severity="danger"
-                    :loading="isDeleting"
-                    @click="confirmDelete"
-                />
-            </div>
-        </section>
-    </div>
+    <ConfirmDeleteModal
+        :open="pendingDelete !== null"
+        title="¿Está seguro de que quiere eliminar esta combinación?"
+        :details="pendingDelete ? combinationNumbers(pendingDelete).join(', ') : ''"
+        :error="deleteError"
+        :processing="isDeleting"
+        @close="pendingDelete = null"
+        @confirm="confirmDelete"
+    />
 </template>

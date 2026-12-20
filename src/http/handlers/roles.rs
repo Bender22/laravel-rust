@@ -16,6 +16,7 @@ pub struct StoreRole {
     can_add_loto: bool,
     can_delete_loto: bool,
     can_salary: bool,
+    can_money: bool,
     can_manage_accounts: bool,
     can_manage_settings: bool,
 }
@@ -31,6 +32,7 @@ pub struct UpdateRole {
     can_add_loto: bool,
     can_delete_loto: bool,
     can_salary: bool,
+    can_money: bool,
     can_manage_accounts: bool,
     can_manage_settings: bool,
 }
@@ -45,6 +47,7 @@ pub async fn store(
         form.can_tasks,
         form.can_loto,
         form.can_salary,
+        form.can_money,
         form.can_manage_accounts,
         form.can_manage_settings,
     )?;
@@ -69,6 +72,7 @@ pub async fn store(
         can_add_loto: form.can_add_loto && form.can_loto,
         can_delete_loto: form.can_delete_loto && form.can_loto,
         can_salary: form.can_salary,
+        can_money: form.can_money,
         can_manage_accounts: form.can_manage_accounts,
         can_manage_settings: form.can_manage_settings,
     })
@@ -91,6 +95,7 @@ pub async fn update(
         form.can_tasks,
         form.can_loto,
         form.can_salary,
+        form.can_money,
         form.can_manage_accounts,
         form.can_manage_settings,
     )?;
@@ -110,6 +115,7 @@ pub async fn update(
         can_add_loto: form.can_add_loto && form.can_loto,
         can_delete_loto: form.can_delete_loto && form.can_loto,
         can_salary: form.can_salary,
+        can_money: form.can_money,
         can_manage_accounts: form.can_manage_accounts,
         can_manage_settings: form.can_manage_settings,
     })
@@ -120,8 +126,8 @@ pub async fn update(
 
 pub async fn destroy(Authenticated(admin): Authenticated<User>, role: Role) -> laravel::Result<Redirect> {
     ensure_admin(&admin)?;
-    if matches!(role.slug.as_str(), "user" | "loto_viewer" | "admin") {
-        invalid!(role => "No se pueden eliminar los roles iniciales.");
+    if matches!(role.slug.as_str(), "user" | "admin") {
+        invalid!(role => "No se pueden eliminar los roles del sistema.");
     }
     if User::first_where(User::role.eq(role.slug.clone())).await?.is_some() {
         invalid!(role => "Primero asigna otro rol a las cuentas que lo usan.");
@@ -144,10 +150,11 @@ fn ensure_at_least_one_permission(
     tasks: bool,
     loto: bool,
     salary: bool,
+    money: bool,
     accounts: bool,
     settings: bool,
 ) -> laravel::Result<()> {
-    if !home && !tasks && !loto && !salary && !accounts && !settings {
+    if !home && !tasks && !loto && !salary && !money && !accounts && !settings {
         invalid!(permissions => "Selecciona al menos una sección.");
     }
 

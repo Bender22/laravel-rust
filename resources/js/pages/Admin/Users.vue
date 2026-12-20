@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Head, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import PasswordInput from 'primevue/password';
 import Select from 'primevue/select';
+import ConfirmDeleteModal from '../../components/ConfirmDeleteModal.vue';
 
 interface User {
     id: number;
@@ -24,10 +25,15 @@ interface Role {
     can_add_loto: boolean;
     can_delete_loto: boolean;
     can_salary: boolean;
+    can_money: boolean;
     can_manage_accounts: boolean;
     can_manage_settings: boolean;
 }
-const props = defineProps<{ users: User[]; roles: Role[]; user: Pick<User, 'username' | 'is_admin' | 'role'> }>();
+const props = defineProps<{
+    users: User[];
+    roles: Role[];
+    user: Pick<User, 'id' | 'username' | 'is_admin' | 'role'>;
+}>();
 const isAdministrator = computed(() => props.user.is_admin || props.user.role === 'admin');
 const defaultRole = props.roles.find((role) => role.slug === 'user')?.slug ?? props.roles[0]?.slug ?? '';
 const createForm = useForm({
@@ -48,6 +54,7 @@ const createRoleForm = useForm({
     can_add_loto: false,
     can_delete_loto: false,
     can_salary: false,
+    can_money: false,
     can_manage_accounts: false,
     can_manage_settings: false,
 });
@@ -59,12 +66,33 @@ const permissionsForm = useForm({
     can_add_loto: false,
     can_delete_loto: false,
     can_salary: false,
+    can_money: false,
     can_manage_accounts: false,
     can_manage_settings: false,
 });
+const createRolePermissionError = ref('');
+const editRolePermissionError = ref('');
 const resettingUser = ref<number | null>(null);
 const editingRoleUser = ref<number | null>(null);
 const editingPermissionsRole = ref<number | null>(null);
+const pendingDeleteRole = ref<Role | null>(null);
+const deleteRoleError = ref('');
+const deleteRoleProcessing = ref(false);
+const pendingDeleteUser = ref<User | null>(null);
+const deleteUserError = ref('');
+const deleteUserProcessing = ref(false);
+const openUserMenu = ref<number | null>(null);
+const openRoleMenu = ref<number | null>(null);
+
+function closeAdminMenus(event: MouseEvent) {
+    if (!(event.target instanceof Element) || !event.target.closest('.admin-actions-menu')) {
+        openUserMenu.value = null;
+        openRoleMenu.value = null;
+    }
+}
+
+onMounted(() => document.addEventListener('click', closeAdminMenus));
+onBeforeUnmount(() => document.removeEventListener('click', closeAdminMenus));
 function measureStrength(value: string) {
     if (!value) return 0;
     let score = 0;
@@ -89,6 +117,7 @@ const resetMatches = computed(
 const resetMismatch = computed(() => passwordForm.password_confirmation.length > 0 && !resetMatches.value);
 const canReset = computed(() => passwordForm.password.length >= 8 && resetMatches.value);
 function openResetForm(user: User) {
+    openUserMenu.value = null;
     editingRoleUser.value = null;
     resettingUser.value = user.id;
     passwordForm.reset();
@@ -96,6 +125,7 @@ function openResetForm(user: User) {
 }
 
 function openRoleForm(user: User) {
+    openUserMenu.value = null;
     resettingUser.value = null;
     passwordForm.reset();
     editingRoleUser.value = user.id;
@@ -104,6 +134,7 @@ function openRoleForm(user: User) {
 }
 
 function cancelRoleForm() {
+    openUserMenu.value = null;
     editingRoleUser.value = null;
     roleForm.reset();
     roleForm.clearErrors();
@@ -122,11 +153,23 @@ function roleName(slug: string) {
     return props.roles.find((role) => role.slug === slug)?.name ?? slug;
 }
 
+function displayEmail(email: string) {
+    return email.endsWith('@users.focus.invalid') ? 'Sin correo' : email;
+}
+
 function saveNewRole() {
-    createRoleForm.post('/admin/roles', { preserveScroll: true, onSuccess: () => createRoleForm.reset() });
+    createRolePermissionError.value = '';
+    createRoleForm.post('/admin/roles', {
+        preserveScroll: true,
+        onSuccess: () => createRoleForm.reset(),
+        onError: (errors) => {
+            createRolePermissionError.value = errors.permissions ?? '';
+        },
+    });
 }
 
 function openPermissionsForm(role: Role) {
+    openRoleMenu.value = null;
     editingPermissionsRole.value = role.id;
     permissionsForm.name = role.name;
     permissionsForm.can_home = role.can_home;
@@ -135,15 +178,19 @@ function openPermissionsForm(role: Role) {
     permissionsForm.can_add_loto = role.can_add_loto;
     permissionsForm.can_delete_loto = role.can_delete_loto;
     permissionsForm.can_salary = role.can_salary;
+    permissionsForm.can_money = role.can_money;
     permissionsForm.can_manage_accounts = role.can_manage_accounts;
     permissionsForm.can_manage_settings = role.can_manage_settings;
     permissionsForm.clearErrors();
+    editRolePermissionError.value = '';
 }
 
 function cancelPermissionsForm() {
+    openRoleMenu.value = null;
     editingPermissionsRole.value = null;
     permissionsForm.reset();
     permissionsForm.clearErrors();
+    editRolePermissionError.value = '';
 }
 
 function savePermissions(role: Role) {
@@ -152,10 +199,65 @@ function savePermissions(role: Role) {
         onSuccess: () => {
             editingPermissionsRole.value = null;
         },
+        onError: (errors) => {
+            editRolePermissionError.value = errors.permissions ?? '';
+        },
+    });
+}
+
+function requestDeleteRole(role: Role) {
+    openRoleMenu.value = null;
+    pendingDeleteRole.value = role;
+    deleteRoleError.value = '';
+}
+
+function confirmDeleteRole() {
+    const role = pendingDeleteRole.value;
+    if (!role || deleteRoleProcessing.value) return;
+
+    deleteRoleProcessing.value = true;
+    router.delete(`/admin/roles/${role.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            pendingDeleteRole.value = null;
+        },
+        onError: (errors) => {
+            deleteRoleError.value =
+                errors.role ?? 'No se pudo eliminar el rol. Reasigna primero las cuentas que lo usan.';
+        },
+        onFinish: () => {
+            deleteRoleProcessing.value = false;
+        },
+    });
+}
+
+function requestDeleteUser(user: User) {
+    openUserMenu.value = null;
+    pendingDeleteUser.value = user;
+    deleteUserError.value = '';
+}
+
+function confirmDeleteUser() {
+    const user = pendingDeleteUser.value;
+    if (!user || deleteUserProcessing.value) return;
+
+    deleteUserProcessing.value = true;
+    router.delete(`/admin/users/${user.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            pendingDeleteUser.value = null;
+        },
+        onError: (errors) => {
+            deleteUserError.value = errors.user ?? 'No se pudo eliminar la cuenta.';
+        },
+        onFinish: () => {
+            deleteUserProcessing.value = false;
+        },
     });
 }
 
 function cancelResetForm() {
+    openUserMenu.value = null;
     resettingUser.value = null;
     passwordForm.reset();
     passwordForm.clearErrors();
@@ -204,7 +306,7 @@ function savePassword(user: User) {
                                 >{{ createForm.errors.name }}</small
                             >
                         </div>
-                        <div>
+                        <div class="hidden">
                             <label class="field-label" for="new-email">Correo</label
                             ><InputText
                                 id="new-email"
@@ -318,7 +420,7 @@ function savePassword(user: User) {
                         />
                     </form>
                 </section>
-                <section class="surface overflow-hidden rounded-3xl">
+                <section class="surface overflow-visible rounded-3xl">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-slate-700">
                         <h2 class="font-semibold">Usuarios registrados</h2>
                     </div>
@@ -333,28 +435,60 @@ function savePassword(user: User) {
                                     {{ user.name }} <span v-if="user.is_admin" class="admin-badge">Admin</span
                                     ><span v-else class="admin-badge">{{ roleName(user.role) }}</span>
                                 </p>
-                                <p class="mt-1 text-sm text-slate-500">{{ user.username }} · {{ user.email }}</p>
+                                <p class="mt-1 text-sm text-slate-500">
+                                    {{ user.username }} · {{ displayEmail(user.email) }}
+                                </p>
                             </div>
-                            <div class="flex flex-wrap gap-2">
+                            <div class="admin-actions-menu relative" @keydown.esc="openUserMenu = null">
                                 <Button
-                                    v-if="!user.is_admin"
-                                    class="reset-button"
                                     type="button"
+                                    icon="pi pi-ellipsis-v"
                                     severity="secondary"
                                     outlined
                                     size="small"
-                                    @click="editingRoleUser === user.id ? cancelRoleForm() : openRoleForm(user)"
-                                    >{{ editingRoleUser === user.id ? 'Cancelar rol' : 'Cambiar rol' }}</Button
+                                    aria-label="Opciones de usuario"
+                                    aria-haspopup="menu"
+                                    :aria-expanded="openUserMenu === user.id"
+                                    :aria-controls="`user-actions-${user.id}`"
+                                    @click.stop="openUserMenu = openUserMenu === user.id ? null : user.id"
+                                />
+                                <div
+                                    v-if="openUserMenu === user.id"
+                                    :id="`user-actions-${user.id}`"
+                                    class="account-menu-panel"
+                                    role="menu"
+                                    @click.stop
                                 >
-                                <Button
-                                    class="reset-button"
-                                    type="button"
-                                    severity="secondary"
-                                    outlined
-                                    size="small"
-                                    @click="resettingUser === user.id ? cancelResetForm() : openResetForm(user)"
-                                    >{{ resettingUser === user.id ? 'Cancelar' : 'Restablecer contraseña' }}</Button
-                                >
+                                    <button
+                                        v-if="!user.is_admin && user.role !== 'admin'"
+                                        class="account-menu-item w-full"
+                                        type="button"
+                                        role="menuitem"
+                                        @click="editingRoleUser === user.id ? cancelRoleForm() : openRoleForm(user)"
+                                    >
+                                        <i class="pi pi-users" aria-hidden="true" />
+                                        {{ editingRoleUser === user.id ? 'Cancelar cambio de rol' : 'Cambiar rol' }}
+                                    </button>
+                                    <button
+                                        class="account-menu-item w-full"
+                                        type="button"
+                                        role="menuitem"
+                                        @click="resettingUser === user.id ? cancelResetForm() : openResetForm(user)"
+                                    >
+                                        <i class="pi pi-key" aria-hidden="true" />
+                                        {{ resettingUser === user.id ? 'Cancelar' : 'Restablecer contraseña' }}
+                                    </button>
+                                    <button
+                                        v-if="user.id !== props.user.id && !user.is_admin && user.role !== 'admin'"
+                                        class="account-menu-item w-full"
+                                        type="button"
+                                        role="menuitem"
+                                        @click="requestDeleteUser(user)"
+                                    >
+                                        <i class="pi pi-trash" aria-hidden="true" />
+                                        Eliminar cuenta
+                                    </button>
+                                </div>
                             </div>
                         </div>
                         <form
@@ -506,6 +640,10 @@ function savePassword(user: User) {
                                 ><input v-model="createRoleForm.can_salary" type="checkbox" class="accent-blue-600" />
                                 Planificador salarial</label
                             >
+                            <label class="flex items-center gap-2 text-sm"
+                                ><input v-model="createRoleForm.can_money" type="checkbox" class="accent-blue-600" />
+                                Finanzas</label
+                            >
                         </fieldset>
                         <fieldset class="space-y-2">
                             <legend class="field-label">Permisos de Loto</legend>
@@ -537,8 +675,8 @@ function savePassword(user: User) {
                                 ><input v-model="createRoleForm.can_manage_settings" type="checkbox" /> Ajustes</label
                             >
                         </fieldset>
-                        <small v-if="createRoleForm.errors.permissions" class="field-error">{{
-                            createRoleForm.errors.permissions
+                        <small v-if="createRolePermissionError" class="field-error">{{
+                            createRolePermissionError
                         }}</small>
                         <Button type="submit" label="Crear rol" :disabled="createRoleForm.processing" />
                     </form>
@@ -559,6 +697,7 @@ function savePassword(user: User) {
                                                 role.can_tasks && 'Todo',
                                                 role.can_loto && 'Loto',
                                                 role.can_salary && 'Planificador salarial',
+                                                role.can_money && 'Finanzas',
                                                 role.can_manage_accounts && 'Cuentas',
                                                 role.can_manage_settings && 'Ajustes',
                                             ]
@@ -567,20 +706,59 @@ function savePassword(user: User) {
                                         }}
                                     </p>
                                 </div>
-                                <Button
+                                <div
                                     v-if="role.slug !== 'admin'"
-                                    class="reset-button"
-                                    type="button"
-                                    severity="secondary"
-                                    outlined
-                                    size="small"
-                                    @click="
-                                        editingPermissionsRole === role.id
-                                            ? cancelPermissionsForm()
-                                            : openPermissionsForm(role)
-                                    "
-                                    >{{ editingPermissionsRole === role.id ? 'Cancelar' : 'Editar permisos' }}</Button
+                                    class="admin-actions-menu relative"
+                                    @keydown.esc="openRoleMenu = null"
                                 >
+                                    <Button
+                                        type="button"
+                                        icon="pi pi-ellipsis-v"
+                                        severity="secondary"
+                                        outlined
+                                        size="small"
+                                        aria-label="Opciones del rol"
+                                        aria-haspopup="menu"
+                                        :aria-expanded="openRoleMenu === role.id"
+                                        :aria-controls="`role-actions-${role.id}`"
+                                        @click.stop="openRoleMenu = openRoleMenu === role.id ? null : role.id"
+                                    />
+                                    <div
+                                        v-if="openRoleMenu === role.id"
+                                        :id="`role-actions-${role.id}`"
+                                        class="account-menu-panel"
+                                        role="menu"
+                                        @click.stop
+                                    >
+                                        <button
+                                            class="account-menu-item w-full"
+                                            type="button"
+                                            role="menuitem"
+                                            @click="
+                                                editingPermissionsRole === role.id
+                                                    ? cancelPermissionsForm()
+                                                    : openPermissionsForm(role)
+                                            "
+                                        >
+                                            <i class="pi pi-sliders-h" aria-hidden="true" />
+                                            {{
+                                                editingPermissionsRole === role.id
+                                                    ? 'Cancelar edición'
+                                                    : 'Editar permisos'
+                                            }}
+                                        </button>
+                                        <button
+                                            v-if="role.slug !== 'user'"
+                                            class="account-menu-item w-full"
+                                            type="button"
+                                            role="menuitem"
+                                            @click="requestDeleteRole(role)"
+                                        >
+                                            <i class="pi pi-trash" aria-hidden="true" />
+                                            Eliminar rol
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             <form
                                 v-if="editingPermissionsRole === role.id"
@@ -633,6 +811,14 @@ function savePassword(user: User) {
                                         />
                                         Planificador salarial</label
                                     >
+                                    <label class="flex items-center gap-2 text-sm"
+                                        ><input
+                                            v-model="permissionsForm.can_money"
+                                            type="checkbox"
+                                            class="accent-blue-600"
+                                        />
+                                        Finanzas</label
+                                    >
                                 </fieldset>
                                 <fieldset class="space-y-2">
                                     <legend class="field-label">Permisos de Loto</legend>
@@ -666,8 +852,8 @@ function savePassword(user: User) {
                                         Ajustes</label
                                     >
                                 </fieldset>
-                                <small v-if="permissionsForm.errors.permissions" class="field-error sm:col-span-2">{{
-                                    permissionsForm.errors.permissions
+                                <small v-if="editRolePermissionError" class="field-error sm:col-span-2">{{
+                                    editRolePermissionError
                                 }}</small>
                                 <div class="sm:col-span-2">
                                     <Button
@@ -683,4 +869,26 @@ function savePassword(user: User) {
             </section>
         </div>
     </main>
+    <ConfirmDeleteModal
+        :open="pendingDeleteRole !== null"
+        title="¿Eliminar este rol?"
+        :details="pendingDeleteRole?.name ?? ''"
+        :error="deleteRoleError"
+        :processing="deleteRoleProcessing"
+        @close="pendingDeleteRole = null"
+        @confirm="confirmDeleteRole"
+    />
+    <ConfirmDeleteModal
+        :open="pendingDeleteUser !== null"
+        title="¿Eliminar esta cuenta?"
+        :details="
+            pendingDeleteUser
+                ? `${pendingDeleteUser.name} (${pendingDeleteUser.username}). Se eliminarán también sus tareas, jornadas, combinaciones, ingresos, gastos y tokens asociados.`
+                : ''
+        "
+        :error="deleteUserError"
+        :processing="deleteUserProcessing"
+        @close="pendingDeleteUser = null"
+        @confirm="confirmDeleteUser"
+    />
 </template>

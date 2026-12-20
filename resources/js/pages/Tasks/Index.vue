@@ -5,6 +5,7 @@ import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
+import ConfirmDeleteModal from '../../components/ConfirmDeleteModal.vue';
 
 interface Task {
     id: number;
@@ -18,6 +19,8 @@ interface UserSummary {
 }
 const props = defineProps<{ tasks: Task[]; user: UserSummary }>();
 const form = useForm({ title: '', description: '' });
+const pendingDelete = ref<Task | null>(null);
+const deleteProcessing = ref(false);
 const filter = ref<'all' | 'open' | 'done'>('all');
 const filters = [
     ['all', 'Todas'],
@@ -42,7 +45,16 @@ function updateTask(task: Task, completed: boolean) {
     );
 }
 function removeTask(task: Task) {
-    router.delete(`/tasks/${task.id}`, { preserveScroll: true });
+    pendingDelete.value = task;
+}
+function confirmDeleteTask() {
+    if (!pendingDelete.value || deleteProcessing.value) return;
+    deleteProcessing.value = true;
+    router.delete(`/tasks/${pendingDelete.value.id}`, {
+        preserveScroll: true,
+        onSuccess: () => { pendingDelete.value = null; },
+        onFinish: () => { deleteProcessing.value = false; },
+    });
 }
 </script>
 
@@ -193,4 +205,12 @@ function removeTask(task: Task) {
             <footer class="py-8 text-center text-xs text-slate-400">Hecho para enfocarte en lo que importa.</footer>
         </div>
     </main>
+    <ConfirmDeleteModal
+        :open="pendingDelete !== null"
+        title="¿Eliminar esta tarea?"
+        :details="pendingDelete?.title ?? ''"
+        :processing="deleteProcessing"
+        @close="pendingDelete = null"
+        @confirm="confirmDeleteTask"
+    />
 </template>
