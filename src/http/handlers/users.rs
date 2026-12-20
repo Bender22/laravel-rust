@@ -159,7 +159,7 @@ async fn ensure_accounts_access(user: &User) -> laravel::Result<()> {
     }
 }
 
-async fn placeholder_email(username: &str) -> laravel::Result<String> {
+pub(super) async fn placeholder_email(username: &str) -> laravel::Result<String> {
     let encoded = username.bytes().map(|byte| format!("{byte:02x}")).collect::<String>();
     let mut suffix_number = 0;
 
